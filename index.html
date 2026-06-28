@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>HORSE DENTIST — Tooth Yanker Deluxe</title>
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ width:100%; height:100%; overflow:hidden; background:#07050a;
+    font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;
+    -webkit-user-select:none; user-select:none; touch-action:none; }
+  #wrap{ position:fixed; inset:0; }
+  canvas{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); cursor:none;
+    will-change:filter; }
+  #hud{ position:fixed; inset:0; pointer-events:none; z-index:10; font-weight:bold;
+    text-shadow:0 2px 0 rgba(0,0,0,.5); color:#fff; }
+  #tokens{ position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    background:linear-gradient(#2b1d33,#180f1f); border:3px solid #ffce3a; border-radius:40px;
+    padding:7px 22px; font-size:24px; color:#ffce3a; display:flex; align-items:center; gap:10px;
+    box-shadow:0 0 24px rgba(255,206,58,.5); }
+  #combo{ position:absolute; top:66px; left:50%; transform:translateX(-50%); font-size:19px;
+    color:#ff7ae0; opacity:0; transition:opacity .2s; }
+  #stats{ position:absolute; top:12px; left:12px; font-size:14px; line-height:1.5; color:#cdbfe0;
+    background:rgba(20,12,28,.55); padding:7px 11px; border-radius:10px; }
+  #patientbar{ position:absolute; top:12px; right:12px; width:188px; background:rgba(20,12,28,.55);
+    padding:7px 11px; border-radius:10px; font-size:13px; color:#cdbfe0;}
+  .meter{ height:12px; border-radius:6px; background:#33212f; overflow:hidden; margin:4px 0 7px;
+    border:1px solid #5a3a4f;}
+  #painfill{ height:100%; width:0%; background:linear-gradient(90deg,#43d17a,#ffce3a,#ff5b6e); transition:width .15s;}
+  #grossfill{ height:100%; width:0%; background:linear-gradient(90deg,#7af0c0,#9ad13a,#3a8a20); transition:width .15s;}
+  #numbtag{ color:#6ad0ff; font-size:12px; opacity:0;}
+
+  #toolbar{ position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:12;
+    display:flex; gap:10px; align-items:stretch; pointer-events:auto; }
+  .tool{ background:linear-gradient(#241531,#140b1c); border:2px solid #5a3a6f; border-radius:14px;
+    padding:8px 10px; color:#fff; display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .tool .lbl{ font-size:11px; color:#b9a8d0; font-weight:bold; letter-spacing:.4px; text-align:center; }
+  #palette{ display:flex; gap:7px; }
+  .rock-swatch{ width:54px; height:50px; border-radius:9px; cursor:pointer; position:relative;
+    border:3px solid #3a2a4a; display:flex; align-items:flex-end; justify-content:center;
+    font-size:10px; color:#fff; text-shadow:0 1px 2px #000; transition:transform .08s; overflow:hidden;
+    background:#1a1018;}
+  .rock-swatch canvas{ position:absolute; inset:0; transform:none; cursor:pointer; }
+  .rock-swatch .cap{ position:relative; z-index:2; padding-bottom:2px; }
+  .rock-swatch.sel{ border-color:#ffce3a; transform:translateY(-4px) scale(1.06);
+    box-shadow:0 0 14px rgba(255,206,58,.7); }
+  .rock-swatch .need{ position:absolute; top:-7px; right:-6px; background:#ff3b6e; color:#fff;
+    border-radius:10px; font-size:10px; padding:0 5px; border:1px solid #fff; z-index:3;}
+  .tbtn{ cursor:pointer; background:linear-gradient(#ffce3a,#f0a020); color:#3a1208; font-weight:bold;
+    font-size:14px; padding:9px 14px; border:none; border-radius:12px; box-shadow:0 4px 0 #9a5a08;
+    transition:transform .07s, box-shadow .07s; min-width:96px; text-align:center; }
+  .tbtn:active{ transform:translateY(3px); box-shadow:0 1px 0 #9a5a08; }
+  .tbtn.syr{ background:linear-gradient(#7ad0ff,#2090e0); box-shadow:0 4px 0 #0a5a8a; color:#06243a;}
+  .tbtn.tower{ background:linear-gradient(#b97aff,#7a3ae0); box-shadow:0 4px 0 #4a1a8a; color:#fff;}
+  .tbtn.tower.armed{ outline:3px solid #ffce3a; }
+  .tbtn small{ display:block; font-size:10px; font-weight:bold; opacity:.85; }
+  #tetrisbar{ position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:12;
+    display:flex; gap:10px; align-items:stretch; pointer-events:auto; }
+  .tbtn.tg{ background:linear-gradient(#b7d98a,#7fa850); box-shadow:0 4px 0 #4a6a28; color:#16280a; min-width:auto; }
+  .tbtn.alt2{ background:linear-gradient(#7af0c0,#20c090); box-shadow:0 4px 0 #0a6a4a; color:#06302a; }
+
+  .center-msg{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center;
+    color:#fff; pointer-events:auto; z-index:20; width:92%; max-width:620px; }
+  .panel{ background:linear-gradient(#241531,#140b1c); border:3px solid #ff7ae0; border-radius:18px;
+    padding:24px 22px; box-shadow:0 0 40px rgba(255,122,224,.4); }
+  h1{ font-size:38px; line-height:1; letter-spacing:1px; background:linear-gradient(#fff,#ffce3a);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 3px 0 #a83a4c); }
+  h2{ font-size:21px; color:#ff7ae0; margin:12px 0 6px;}
+  p.sub{ color:#cdbfe0; font-size:15px; margin:9px 0; line-height:1.5;}
+  .btn{ pointer-events:auto; cursor:pointer; display:inline-block; margin:8px 6px;
+    background:linear-gradient(#ffce3a,#f0a020); color:#3a1208; font-weight:bold; font-size:18px;
+    padding:11px 24px; border:none; border-radius:30px; box-shadow:0 5px 0 #9a5a08;
+    transition:transform .08s, box-shadow .08s; }
+  .btn:active{ transform:translateY(4px); box-shadow:0 1px 0 #9a5a08;}
+  .btn.alt{ background:linear-gradient(#7af0c0,#20c090); box-shadow:0 5px 0 #0a6a4a;}
+  .shop-item{ display:flex; justify-content:space-between; align-items:center;
+    background:rgba(255,255,255,.06); border:1px solid #5a3a6f; border-radius:12px; padding:9px 13px;
+    margin:7px 0; text-align:left;}
+  .shop-item .name{ font-size:15px;} .shop-item .desc{ font-size:12px; color:#b9a8d0; font-weight:normal;}
+  .shop-item .lvl{ font-size:11px; color:#7af0c0;}
+  .hidden{ display:none !important; }
+  #flash{ position:fixed; inset:0; pointer-events:none; z-index:30; mix-blend-mode:screen; opacity:0;}
+  #strobe{ position:fixed; inset:0; pointer-events:none; z-index:45; display:none; background:#000;}
+  #verse{ position:fixed; top:98px; left:50%; transform:translateX(-50%); z-index:11; pointer-events:none;
+    max-width:560px; text-align:center; color:#fff; font-style:italic; font-size:17px; line-height:1.35;
+    background:rgba(20,12,28,.72); border:1px solid #ffce3a; border-radius:10px; padding:8px 16px;
+    opacity:0; transition:opacity .25s; text-shadow:0 1px 2px #000;}
+  #verse b{ color:#ffce3a; font-style:normal; font-size:13px; letter-spacing:.5px;}
+  .tbtn.strobe{ background:linear-gradient(#888,#444); box-shadow:0 4px 0 #222; color:#fff;}
+  .tbtn.strobe.on{ background:linear-gradient(#fff,#bbb); color:#000; outline:3px solid #ff3b6e;}
+  .tbtn.toolbtn{ background:linear-gradient(#cdd6dc,#9aa6ad); box-shadow:0 4px 0 #5a6a72; color:#1a242a; min-width:108px;}
+  .tbtn.toolbtn.scalpel{ background:linear-gradient(#ff8f8f,#d24a4a); box-shadow:0 4px 0 #7a1a1a; color:#fff;}
+  .tbtn.toolbtn.suction{ background:linear-gradient(#c46a9a,#8a2a5a); box-shadow:0 4px 0 #4a103a; color:#fff;}
+  #numbveil{ position:fixed; inset:0; pointer-events:none; z-index:8; background:rgba(40,140,220,0);
+    transition:background .3s;}
+  .tut{ position:absolute; bottom:96px; left:50%; transform:translateX(-50%); color:#fff; font-size:14px;
+    background:rgba(20,12,28,.8); padding:8px 16px; border-radius:20px; z-index:11; pointer-events:none;
+    text-align:center; max-width:90%;}
+</style>
+</head>
+<body>
+<!-- melting/warp disorientation filter -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="melt">
+    <feTurbulence type="fractalNoise" baseFrequency="0.009 0.013" numOctaves="2" seed="7" result="n">
+      <animate attributeName="baseFrequency" dur="16s"
+        values="0.009 0.013;0.014 0.008;0.007 0.015;0.009 0.013" repeatCount="indefinite"/>
+    </feTurbulence>
+    <feDisplacementMap id="meltDisp" in="SourceGraphic" in2="n" scale="10"
+      xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div id="wrap"><canvas id="game"></canvas></div>
+<div id="flash"></div>
+<div id="strobe"></div>
+<div id="numbveil"></div>
+
+<div id="hud" class="hidden">
+  <div id="tokens"><span>🪙</span><span id="tokenval">0</span></div>
+  <div id="combo"></div>
+  <div id="stats">
+    Rotten teeth fixed: <span id="filled">0</span>/<span id="total">0</span><br>
+    Flies zapped: <span id="flieskilled">0</span><br>
+    Streak: <span id="streak">0</span>
+  </div>
+  <div id="patientbar">
+    PATIENT: <span id="pname">Gary</span> <span id="numbtag">❄ NUMB</span>
+    <div>Pain</div><div class="meter"><div id="painfill"></div></div>
+    <div>Grossness 🪰</div><div class="meter"><div id="grossfill"></div></div>
+  </div>
+</div>
+
+<div id="toolbar" class="hidden">
+  <div class="tool">
+    <div class="lbl">🖱 SCROLL the wheel to size the rock — jam it in the matching socket</div>
+    <div id="palette"></div>
+  </div>
+  <div class="tool" style="justify-content:center;">
+    <div class="lbl">INSTRUMENT (C)</div>
+    <button class="tbtn toolbtn" id="toolbtn">🧤 GRIPS</button>
+  </div>
+  <div class="tool" style="justify-content:center;">
+    <div class="lbl">EMERGENCY</div>
+    <button class="tbtn syr" id="syrbtn">💉 NOVOCAINE<small id="syrcount">x3</small></button>
+  </div>
+  <div class="tool" style="justify-content:center;">
+    <div class="lbl">PEST CONTROL</div>
+    <button class="tbtn tower" id="towerbtn">🗼 ZAPPER<small id="towercost">30🪙</small></button>
+  </div>
+  <div class="tool" style="justify-content:center;">
+    <div class="lbl">⚠ SEIZURE RISK</div>
+    <button class="tbtn strobe" id="strobebtn">⚡ STROBE<small id="strobestate">OFF</small></button>
+  </div>
+</div>
+
+<div id="tetrisbar" class="hidden">
+  <div class="tool" style="flex-direction:row; gap:6px; align-items:center;">
+    <button class="tbtn tg" data-a="left">◀</button>
+    <button class="tbtn tg" data-a="rot">⟳ ROTATE</button>
+    <button class="tbtn tg" data-a="right">▶</button>
+    <button class="tbtn tg" data-a="soft">▼</button>
+    <button class="tbtn tg" data-a="drop">⤓ DROP</button>
+  </div>
+  <button class="tbtn alt2" id="cashout">CASH OUT ➜</button>
+</div>
+
+<div class="tut hidden" id="tut"></div>
+<div id="verse"></div>
+
+<div class="center-msg" id="title">
+  <div class="panel">
+    <h1>HORSE<br>DENTIST</h1>
+    <p class="sub">The world's worst equine dentist. Your patient is a horse with a mouthful of big crammed teeth —
+    incisors, canines, premolars, molars. <b style="color:#9ad13a">Only yank the ROTTEN ones</b> (pull a healthy tooth and you'll pay for it).
+    Then <b>🖱 scroll the wheel</b> to size a gruesome rock and cram it into the socket.<br>
+    Numb the screaming with <b style="color:#6ad0ff">novocaine</b>, build <b style="color:#b97aff">zappers</b>
+    for the <b>flies</b>, and try to keep your lunch down while the room <i>melts</i>.</p>
+    <button class="btn" id="startbtn">OPEN THE PRACTICE 🦷</button>
+    <p class="sub" style="font-size:12px;color:#ff6a7a;border:1px solid #ff6a7a;border-radius:8px;padding:6px 10px;">
+      ⚠ <b>PHOTOSENSITIVITY WARNING:</b> This game has an optional <b>STROBE</b> that flashes the whole
+      screen white/black for a brief ~0.5s burst <b>after each tooth is pulled</b>. Rapid flashing can trigger
+      seizures in people with photosensitive epilepsy. It is <b>OFF by default</b> — only enable it
+      (⚡ STROBE button) if you are sure it is safe for everyone watching.</p>
+    <p class="sub" style="font-size:12px;opacity:.7">Best earnings: <span id="best">0</span> 🪙</p>
+  </div>
+</div>
+
+<div class="center-msg hidden" id="shop">
+  <div class="panel">
+    <h1 id="shoptitle">PATIENT DISCHARGED</h1>
+    <p class="sub" id="shopsummary"></p>
+    <h2>🪙 TOKEN SHOP — Upgrade the malpractice</h2>
+    <div id="shopitems"></div>
+    <button class="btn alt" id="nextbtn">NEXT VICTIM ➜</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const cvs=document.getElementById('game'), ctx=cvs.getContext('2d');
+const DPR=Math.min(window.devicePixelRatio||1,2);
+const VW=1100, VH=680;
+const meltDisp=document.getElementById('meltDisp');
+function resize(){ const aw=window.innerWidth, ah=window.innerHeight, s=Math.min(aw/VW,ah/VH);
+  cvs.style.width=(VW*s)+'px'; cvs.style.height=(VH*s)+'px';
+  cvs.width=Math.floor(VW*DPR); cvs.height=Math.floor(VH*DPR); ctx.setTransform(DPR,0,0,DPR,0,0); }
+window.addEventListener('resize',resize); resize();
+
+const BEST_KEY='rockbottom_best';
+let best=+(localStorage.getItem(BEST_KEY)||0);
+document.getElementById('best').textContent=best;
+
+/* ---------- audio ---------- */
+let AC=null,master=null,distPre=null,distShaper=null,reverb=null,_hiTimer=null;
+function makeDistCurve(){ const n=1024,c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/n*2-1; c[i]=Math.tanh(x*3); } return c; }
+function makeImpulse(dur,decay){ const len=Math.floor(AC.sampleRate*dur), b=AC.createBuffer(2,len,AC.sampleRate);
+  for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay); } return b; }
+function initAudio(){ if(AC)return; try{ AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain(); master.gain.value=0.5;
+  // distortion bus — driven harder as the round wears on
+  distPre=AC.createGain(); distPre.gain.value=1;
+  distShaper=AC.createWaveShaper(); distShaper.curve=makeDistCurve(); distShaper.oversample='2x';
+  const distPost=AC.createGain(); distPost.gain.value=0.62;
+  master.connect(distPre); distPre.connect(distShaper); distShaper.connect(distPost); distPost.connect(AC.destination);
+  // convolution reverb (for the scripture ambience)
+  reverb=AC.createConvolver(); reverb.buffer=makeImpulse(2.6,2.4);
+  const revOut=AC.createGain(); revOut.gain.value=0.9; reverb.connect(revOut); revOut.connect(AC.destination);
+  startDrone(); setMusic();
+  if(_hiTimer)clearInterval(_hiTimer); _hiTimer=setInterval(hiTone,20000);   // high tone every 20s
+}catch(e){AC=null;} }
+function setDistortion(a){ if(distPre) distPre.gain.value=1+clamp(a,0,1)*5.5; }
+function hiTone(){ if(!AC||G.patientIndex<2||(G.mode!=='play'&&G.mode!=='tetris'))return; const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine'; o.frequency.value=3520;
+  g.gain.setValueAtTime(0.0001,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.13,AC.currentTime+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+0.8); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime+0.82); }
+function reverbSwell(){ if(!AC||!reverb)return; [196,261.6,392].forEach(f=>{ const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,AC.currentTime);
+  g.gain.linearRampToValueAtTime(0.07,AC.currentTime+0.18); g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+2.4);
+  o.connect(g); g.connect(reverb); o.start(); o.stop(AC.currentTime+2.5); }); }
+function blip(f,d=0.08,t='square',v=0.25,to=null){ if(!AC)return; const o=AC.createOscillator(),g=AC.createGain();
+  o.type=t; o.frequency.setValueAtTime(f,AC.currentTime); if(to)o.frequency.exponentialRampToValueAtTime(to,AC.currentTime+d);
+  g.gain.setValueAtTime(v,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+d);
+  o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime+d+0.02); }
+function noise(d=0.2,v=0.4,freq=900){ if(!AC)return; const n=AC.createBufferSource(),buf=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),dd=buf.getChannelData(0);
+  for(let i=0;i<dd.length;i++)dd[i]=(Math.random()*2-1)*(1-i/dd.length); n.buffer=buf;
+  const g=AC.createGain(); g.gain.value=v; const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq;
+  n.connect(f); f.connect(g); g.connect(master); n.start(); n.stop(AC.currentTime+d); }
+let _droneGains=[];
+function startDrone(){ _droneGains=[]; [55,82.4,110].forEach((f,i)=>{ const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sawtooth'; o.frequency.value=f; const lfo=AC.createOscillator(),lg=AC.createGain();
+  lfo.frequency.value=0.05+i*0.03; lg.gain.value=3+i; lfo.connect(lg); lg.connect(o.frequency); lfo.start();
+  g.gain.value=0; const flt=AC.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=400;
+  o.connect(flt); flt.connect(g); g.connect(master); o.start(); _droneGains.push(g); }); }
+// eerie drone is silent on rounds 1-2, then fades in and swells with chaos
+function setMusic(){ const on=G.patientIndex>=2; const vol=on? (0.018+0.03*chaos()):0;
+  _droneGains.forEach(g=>{ try{ g.gain.value=vol; }catch(e){} }); }
+const yankSound=()=>{ noise(0.2,0.5,600); blip(170,0.28,'sawtooth',0.32,38); };
+const crackSound=()=>{ noise(0.08,0.35,1200); blip(90,0.12,'square',0.3,50); };
+const rockGood=()=>{ blip(523,0.08,'triangle',0.25); setTimeout(()=>blip(784,0.12,'triangle',0.28),70); };
+const rockBad=()=>{ blip(110,0.2,'sawtooth',0.38,70); noise(0.12,0.25,300); };
+const wrongTooth=()=>{ blip(70,0.4,'sawtooth',0.4,40); noise(0.25,0.4,200); };
+const tokenSound=n=>{ for(let i=0;i<Math.min(n,5);i++) setTimeout(()=>blip(880+i*180,0.05,'triangle',0.18),i*35); };
+const zapSound=()=>{ blip(1400,0.06,'square',0.18,300); noise(0.05,0.15,2000); };
+const numbSound=()=>blip(300,0.4,'sine',0.3,120);
+
+/* ---------- anatomy ---------- */
+// adult quadrant from midline outward; we mirror for a full arch (12 teeth/arch)
+const TOOTH={
+  I1:{w:26,h:62,size:0,shape:'incisor'},  I2:{w:22,h:54,size:0,shape:'incisor'},
+  C :{w:25,h:66,size:0,shape:'canine'},
+  PM1:{w:28,h:54,size:1,shape:'premolar'}, PM2:{w:30,h:52,size:1,shape:'premolar'},
+  M1:{w:42,h:56,size:2,shape:'molar'},     M2:{w:40,h:54,size:2,shape:'molar'},
+};
+const ARCH_ORDER=['M2','M1','PM2','PM1','C','I2','I1','I1','I2','C','PM1','PM2','M1','M2']; // 14 wide
+// rock sizes correspond to socket size buckets (sized to the bigger teeth)
+const SIZES=[ {name:'PEBBLE', r:12}, {name:'STONE', r:17}, {name:'BOULDER', r:24} ];
+
+/* ---------- pill tetris ---------- */
+const TETROMINOES={
+  I:{cells:[[-1,0],[0,0],[1,0],[2,0]], color:0},
+  O:{cells:[[0,0],[1,0],[0,1],[1,1]], color:1, noRot:true},
+  T:{cells:[[-1,0],[0,0],[1,0],[0,1]], color:2},
+  S:{cells:[[0,0],[1,0],[-1,1],[0,1]], color:3},
+  Z:{cells:[[-1,0],[0,0],[0,1],[1,1]], color:4},
+  J:{cells:[[-1,0],[0,0],[1,0],[1,1]], color:5},
+  L:{cells:[[-1,0],[0,0],[1,0],[-1,1]], color:6},
+};
+const PILLS=[
+  {shape:'capsule', a:'#e8453f', b:'#f6f1e8'},  // I — red / white capsule
+  {shape:'tablet',  a:'#f3d44e', b:'#c9a82c'},  // O — yellow tablet
+  {shape:'capsule', a:'#3f78e8', b:'#f6f1e8'},  // T — blue / white capsule
+  {shape:'tablet',  a:'#7ad06a', b:'#4f9a44'},  // S — green tablet
+  {shape:'capsule', a:'#e85fae', b:'#f6f1e8'},  // Z — pink / white capsule
+  {shape:'tablet',  a:'#dcd6ea', b:'#a8a2c0'},  // J — white tablet
+  {shape:'capsule', a:'#9a5fe8', b:'#f3d44e'},  // L — purple / yellow capsule
+];
+const LINE_TOKENS=[0,45,110,210,400]; // tokens for 0..4 lines cleared at once
+
+/* ---------- state ---------- */
+const G={ mode:'title', tokens:0, runTokens:0, yanked:0, streak:0, bestStreak:0, look:null, tet:null,
+  patientIndex:0, teeth:[], flies:[], towers:[], beams:[], particles:[], popups:[],
+  pain:0, gross:0, numb:0, time:0, shake:0, warp:0, lurch:0,
+  rot:0, rotV:0, hue:0, zoom:1, zoomTarget:1, zoomBreath:1,
+  drag:null, selRock:1, towerArmed:false, novocaine:3, towerSlots:[], tool:'grips',
+  blood:0, distress:0, roundProg:0,
+  faceWince:0, tongueWince:0, decayTotal:0,
+  upgrades:{ grip:0, payout:0, calm:0, syringe:0, voltage:0 }, patientName:'Gary' };
+
+const NAMES=['Gary','Brenda','Chad','Mabel','Dwayne','Susan','Klaus','Tiffany',
+  'Bartholomew','Nguyen','Olga','Reginald','Concrete Steve','Lil Mikey','Grandpa Joe','The Mayor'];
+// the book of REVELATION (KJV) — apocalyptic scripture after every extraction (many with HORSES)
+const VERSES=[
+  {ref:'Revelation 6:8', text:'And behold a pale horse: and his name that sat on him was Death.'},
+  {ref:'Revelation 6:2', text:'And behold a white horse: and he that sat on him had a bow.'},
+  {ref:'Revelation 6:4', text:'And there went out another horse that was red: and power was given to take peace from the earth.'},
+  {ref:'Revelation 6:5', text:'And lo a black horse; and he that sat on him had a pair of balances in his hand.'},
+  {ref:'Revelation 19:11', text:'And behold a white horse; and he that sat upon him was called Faithful and True.'},
+  {ref:'Revelation 9:17', text:'The heads of the horses were as the heads of lions; and out of their mouths issued fire.'},
+  {ref:'Revelation 9:7', text:'And the shapes of the locusts were like unto horses prepared unto battle.'},
+  {ref:'Revelation 14:20', text:'And blood came out of the winepress, even unto the horse bridles.'},
+  {ref:'Revelation 9:6', text:'In those days shall men seek death, and shall not find it.'},
+  {ref:'Revelation 16:10', text:'And they gnawed their tongues for pain.'},
+  {ref:'Revelation 14:11', text:'And the smoke of their torment ascendeth up for ever and ever.'},
+  {ref:'Revelation 3:16', text:'Because thou art lukewarm, I will spue thee out of my mouth.'},
+  {ref:'Revelation 16:11', text:'And blasphemed the God of heaven because of their pains and their sores.'},
+  {ref:'Revelation 9:5', text:'Their torment was as the torment of a scorpion, when he striketh a man.'},
+  {ref:'Revelation 21:4', text:'And there shall be no more death, neither sorrow, nor crying, neither pain.'},
+  {ref:'Revelation 8:7', text:'And there followed hail and fire mingled with blood.'},
+  {ref:'Revelation 1:18', text:'I have the keys of hell and of death.'},
+  {ref:'Revelation 6:16', text:'Fall on us, and hide us from the face of him that sitteth on the throne.'},
+  {ref:'Revelation 22:13', text:'I am Alpha and Omega, the beginning and the end, the first and the last.'},
+  {ref:'Revelation 16:2', text:'And there fell a noisome and grievous sore upon the men.'},
+  {ref:'Revelation 20:13', text:'And the sea gave up the dead which were in it.'},
+  {ref:'Revelation 8:11', text:'And the name of the star is called Wormwood; and many men died of the waters.'},
+  {ref:'Revelation 12:9', text:'And the great dragon was cast out, that old serpent, called the Devil.'},
+  {ref:'Revelation 21:8', text:'The fearful, and unbelieving... shall have their part in the lake which burneth.'},
+];
+let _verseTimer=null, _voices=[];
+function loadVoices(){ try{ _voices=window.speechSynthesis.getVoices()||[]; }catch(e){ _voices=[]; } }
+try{ if(window.speechSynthesis){ loadVoices(); window.speechSynthesis.onvoiceschanged=loadVoices; } }catch(e){}
+function findVoice(re){ return _voices.find(v=>re.test(v.name)) || null; }
+function sayVerse(){
+  if(G.patientIndex<1) return;          // no scripture on round 1
+  const v=pick(VERSES);
+  const el=document.getElementById('verse');
+  el.innerHTML=`<b>${v.ref}</b><br>&ldquo;${v.text}&rdquo;`; el.style.opacity='1';
+  if(_verseTimer) clearTimeout(_verseTimer);
+  _verseTimer=setTimeout(()=>{ el.style.opacity='0'; }, 3400);
+  reverbSwell();   // churchy reverb ambience under the scripture
+  // speak it as a MALE + FEMALE voice at the SAME time
+  try{ const ss=window.speechSynthesis; if(!ss) return; ss.cancel();
+    if(!_voices.length) loadVoices();
+    const female=findVoice(/female|zira|samantha|susan|victoria|karen|tessa|fiona|hazel|moira|serena|catherine/i);
+    const male  =_voices.find(x=>/male|david|mark|daniel|alex|fred|george|james|guy|aaron|arthur/i.test(x.name) && !/female/i.test(x.name)) || null;
+    const mk=(pitch,rate,voice)=>{ const u=new SpeechSynthesisUtterance(v.text);
+      u.pitch=pitch; u.rate=rate; u.volume=0.85; if(voice)u.voice=voice; return u; };
+    const mU=mk(0.7,0.94,male), fU=mk(1.4,0.94,female);
+    // fire both in the same tick so they overlap as much as the engine allows
+    ss.speak(mU); ss.speak(fU);
+  }catch(e){}
+}
+const UPG={
+  grip:    {name:'🧤 Rubber Grip Gloves', desc:'Teeth loosen faster', max:5, cost:l=>40+l*55},
+  payout:  {name:'💰 Insurance Fraud',     desc:'+30% tokens per rock', max:5, cost:l=>90+l*90},
+  calm:    {name:'🌀 Dizziness Pills',     desc:'Tames the melting & spin', max:5, cost:l=>60+l*55},
+  syringe: {name:'💉 Bulk Novocaine',      desc:'+2 charges, longer numb', max:5, cost:l=>50+l*50},
+  voltage: {name:'⚡ Overvolt Zappers',    desc:'Towers fire faster & farther', max:4, cost:l=>80+l*70},
+};
+const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>v<a?a:v>b?b:v, ri=n=>Math.floor(Math.random()*n);
+const pick=a=>a[ri(a.length)];
+const FACE={cx:VW/2, cy:VH/2+6};
+const MOUTH={cx:VW/2, cy:VH/2+150, rx:248, ry:132};   // smaller mouth, bigger face around it
+
+/* ---------- per-patient appearance (HORSE coats) ---------- */
+const SKIN=[ ['#8a5e34','#553820'],  // bay
+  ['#b06e36','#74441f'],             // chestnut
+  ['#3c322c','#1c1614'],             // black
+  ['#cfc7bd','#998f86'],             // grey
+  ['#e9d2a2','#bb9656'],             // palomino
+  ['#f1ede3','#cbc2b1'],             // cream / white
+  ['#5e4a32','#352618'],             // dark bay
+  ['#c0a078','#8c6a44'],             // dun
+  ['#9a6448','#653c28'] ];           // liver chestnut
+// mane / forelock colours
+const HAIR=['#1a130c','#2e2014','#4a3320','#6a4a28','#caa860','#e6d8a8','#cfc7bd','#0e0c0a','#7a5a38'];
+const HAIRSTYLES=['tuft','spiky','bowl','mohawk','side','bald','puff','buns'];
+const FACIAL=['none','none','none','none','mustache','beard','goatee','stubble'];
+const EYECOL=['#5a3a1e','#6a4a2a','#4a3018','#3a2a14','#5a3a26']; // brown manic irises (per reference)
+function makeLook(){
+  const sk=pick(SKIN);
+  const hairColor=pick(HAIR);
+  const bald=Math.random()<0.12;
+  const freckles=Math.random()<0.35;
+  const facial= bald&&Math.random()<0.5? pick(['beard','goatee','mustache']) : pick(FACIAL);
+  const headW=rand(258,292), headH=rand(322,352);   // long horse head
+  const blaze=Math.random()<0.55;                    // white facial marking
+  // precompute fixed random dot positions so they don't jitter each frame
+  const frecklePts=[]; if(freckles) for(let i=0;i<14;i++) frecklePts.push({dx:rand(-110,110),dy:rand(-10,40)});
+  const stubblePts=[]; if(facial==='stubble') for(let i=0;i<120;i++){
+    const dx=rand(-150,150), fy=rand(40,170);
+    if(Math.abs(dx)<MOUTH.rx*0.8 && (FACE.cy+fy)>MOUTH.cy-MOUTH.ry && (FACE.cy+fy)<MOUTH.cy+MOUTH.ry) continue;
+    stubblePts.push({dx,dy:fy});
+  }
+  // sickliness
+  const sick=pick([[110,150,80],[140,152,112],[205,188,78],[150,166,150]]);
+  const sweatPts=[]; for(let i=0;i<5;i++) sweatPts.push({dx:rand(-130,130),dy:rand(-118,-24),ph:rand(0,6.28)});
+  const sorePts=[]; if(Math.random()<0.6) for(let i=0;i<ri(4)+1;i++) sorePts.push({dx:rand(-130,130),dy:rand(-30,60)});
+  // ruddy painterly blotches across the skin (the reference's blotchy red complexion)
+  const blotchPts=[]; for(let i=0;i<6+ri(6);i++) blotchPts.push({
+    dx:rand(-headW*0.7,headW*0.7), dy:rand(-headH*0.55,headH*0.68), r:rand(14,30), a:rand(0.04,0.1) });
+  // natural eyes: both look the same direction, mild gaze offset
+  const eyeR=rand(50,66);                        // (legacy field, kept for compatibility)
+  const eyeAsym=1;
+  const gz={dx:rand(-0.3,0.3),dy:rand(-0.25,0.18)};
+  const gaze=()=>gz;
+  return {
+    skinHi:sk[0], skinLo:sk[1], blaze,
+    headW, headH, chin:rand(0.95,1.1), earSize:rand(34,48),
+    hairColor, hairStyle: bald?'bald':pick(HAIRSTYLES.filter(s=>s!=='bald')),
+    browColor: pick(HAIR.slice(0,7)), browThick:rand(10,17), browAngle:rand(-0.05,0.22),
+    eyeColor:pick(EYECOL), eyeSpacing:rand(104,134), eyeSize:rand(30,42), eyeTilt:rand(-0.1,0.1),
+    eyeR, eyeAsym, gazeL:gaze(), gazeR:gaze(),
+    noseW:rand(22,42), noseLen:rand(66,110),
+    facial, facialColor:hairColor, stubblePts,
+    blush: Math.random()<0.45, freckles, frecklePts, mole: Math.random()<0.5, blotchPts,
+    lip: pick(['#8a6660','#6e524a','#7a5a52','#5c4a46','#9a7068']),   // muzzle / lip
+    sweaty:true, sick, sweatPts, sorePts,
+  };
+}
+
+/* ---------- build patient ---------- */
+function makePatient(){
+  G.patientName=NAMES[G.patientIndex%NAMES.length]+(G.patientIndex>=NAMES.length?' '+(Math.floor(G.patientIndex/NAMES.length)+1):'');
+  document.getElementById('pname').textContent=G.patientName;
+  G.look=makeLook();
+  G.teeth=[]; G.flies=[]; G.beams=[]; G.particles=[]; G.popups=[];
+  G.pain=0; G.gross=0; G.numb=0; G.faceWince=0; G.tongueWince=0; G.warp=0;
+  G.blood=0; G.distress=0; G.roundProg=0;
+  G.novocaine=3+G.upgrades.syringe*2;
+  G.towerSlots=[]; G.towers=[];
+  const slotN=6, srx=485, sry=355;
+  for(let i=0;i<slotN;i++){ const a=-Math.PI*0.85+(i/(slotN-1))*Math.PI*1.7;
+    G.towerSlots.push({x:FACE.cx+Math.cos(a)*srx, y:FACE.cy+Math.sin(a)*sry*0.95-30, tower:null}); }
+  // build two arches
+  buildArch(true); buildArch(false);
+  // rotten teeth scale up with the round: only 2 on round 1, more as it devolves
+  const target = G.patientIndex===0 ? 2 : Math.min(2+G.patientIndex, 8);
+  let dec=0; while(dec<target){ const t=G.teeth[ri(G.teeth.length)]; if(!t.decayed){ t.decayed=true; dec++; } }
+  G.decayTotal=dec;
+  // IMPACTED teeth (need the scalpel) only appear from round 3 onward
+  if(G.patientIndex>=2){ const decayed=G.teeth.filter(t=>t.decayed); let imp=0;
+    for(const t of decayed){ if(Math.random()<0.4){ t.impacted=true; imp++; } }
+    if(imp===0 && decayed.length) decayed[ri(decayed.length)].impacted=true;
+    if(imp===decayed.length && decayed.length>1) decayed[0].impacted=false; }
+  document.getElementById('total').textContent=dec;
+  buildPalette(); updateHUD();
+}
+function buildArch(upper){
+  // bigger teeth packed edge-to-edge (pack<1 => crammed/overlapping like a real crowded mouth)
+  const order=ARCH_ORDER, sc=0.92, pack=0.88, rowOff=MOUTH.ry*0.42, depth=MOUTH.ry*0.42;
+  const ws=order.map(tp=>TOOTH[tp].w*sc);
+  const centers=[]; let acc=0;
+  for(let i=0;i<order.length;i++){ if(i>0) acc += (ws[i-1]+ws[i])/2*pack; centers.push(acc); }
+  const total=centers[centers.length-1]||1;
+  for(let i=0;i<order.length;i++){
+    const type=order[i], meta=TOOTH[type];
+    const off=centers[i]-total/2;
+    const t=off/(total/2);              // -1..1 across the arch for curvature
+    const px=MOUTH.cx+off;
+    const y = upper ? (MOUTH.cy-rowOff) + (t*t)*depth
+                    : (MOUTH.cy+rowOff) - (t*t)*depth;
+    G.teeth.push({ x:px, y, baseX:px, baseY:y, type, shape:meta.shape, upper,
+      w:meta.w*sc, h:meta.h*sc, size:meta.size,
+      loosen:0, cut:0, pulled:false, rock:false, rockSize:-1, decayed:false, impacted:false,
+      rot:(upper? 1 : -1) * t * 0.45, wob:rand(0,6.28), cav:rand(0,6.28) });
+  }
+}
+
+/* ---------- rock palette (sizes) ---------- */
+function buildPalette(){
+  const box=document.getElementById('palette'); box.innerHTML='';
+  SIZES.forEach((s,i)=>{
+    const sw=document.createElement('div'); sw.className='rock-swatch'+(i===G.selRock?' sel':'');
+    const c=document.createElement('canvas'); c.width=54; c.height=50;
+    const cx=c.getContext('2d'); drawGruesomeRock(cx,27,30,s.r*1.15+4,i*13+3);
+    sw.appendChild(c);
+    const cap=document.createElement('span'); cap.className='cap'; cap.textContent=s.name; sw.appendChild(cap);
+    sw.onclick=()=>selectRock(i); box.appendChild(sw);
+  });
+  refreshPaletteNeeds();
+}
+function refreshPaletteNeeds(){
+  const need=[0,0,0];
+  for(const t of G.teeth) if(t.pulled&&!t.rock) need[t.size]++;
+  document.querySelectorAll('.rock-swatch').forEach((sw,i)=>{
+    sw.classList.toggle('sel', i===G.selRock);
+    let b=sw.querySelector('.need');
+    if(need[i]>0){ if(!b){b=document.createElement('span');b.className='need';sw.appendChild(b);} b.textContent=need[i]; }
+    else if(b) b.remove();
+  });
+}
+function selectRock(i){ G.selRock=clamp(i,0,SIZES.length-1); refreshPaletteNeeds(); blip(440+i*120,0.04,'triangle',0.16); }
+
+/* ---------- input ---------- */
+let pointer={x:VW/2,y:VH/2}, screenPt={x:VW/2,y:VH/2}, pressing=false;
+function mapPoint(e){ const r=cvs.getBoundingClientRect();
+  const px=(e.touches?e.touches[0].clientX:e.clientX), py=(e.touches?e.touches[0].clientY:e.clientY);
+  const sx=VW/r.width, sy=VH/r.height; const lx=(px-r.left)*sx, ly=(py-r.top)*sy; screenPt={x:lx,y:ly};
+  // undo screen-shake offset, then zoom, then rotation about center
+  let dx=lx-VW/2-(G._sx||0), dy=ly-VH/2-(G._sy||0); const z=G.zoom*(G.zoomBreath||1); dx/=z; dy/=z;
+  const c=Math.cos(-G.rot), s=Math.sin(-G.rot); pointer={x:VW/2+dx*c-dy*s, y:VH/2+dx*s+dy*c}; }
+// generous grab; prefer the nearest ROTTEN tooth so the ones you want come out easy
+function toothAt(x,y){
+  let best=null, bestScore=1e9;
+  for(const t of G.teeth){ if(t.pulled)continue;
+    const pad=t.decayed?14:2;                    // rotten teeth get a fatter hitbox
+    const hw=t.w*0.8+pad, hh=t.h*0.7+pad;
+    const ddx=Math.abs(x-t.x), ddy=Math.abs(y-t.y);
+    if(ddx<hw && ddy<hh){
+      // score: distance, but rotten teeth heavily favored on overlap
+      const score=Math.hypot(ddx,ddy)-(t.decayed?60:0);
+      if(score<bestScore){ bestScore=score; best=t; }
+    } }
+  return best;
+}
+function socketAt(x,y){ for(let i=G.teeth.length-1;i>=0;i--){ const t=G.teeth[i];
+  if(t.pulled&&!t.rock&&Math.abs(x-t.baseX)<t.w*0.95&&Math.abs(y-t.baseY)<t.h*0.7) return t; } return null; }
+function flyAt(x,y,rad){ for(let i=G.flies.length-1;i>=0;i--){ const f=G.flies[i];
+  if(f.dead)continue; if(Math.hypot(x-f.x,y-f.y)<rad) return f; } return null; }
+function slotAt(x,y){ for(const s of G.towerSlots){ if(!s.tower&&Math.hypot(x-s.x,y-s.y)<34) return s; } return null; }
+
+function inMouth(x,y){ const m=MOUTH; return ((x-m.cx)**2)/((m.rx+10)**2) + ((y-m.cy)**2)/((m.ry+10)**2) < 1; }
+function onDown(e){ e.preventDefault(); initAudio(); if(AC&&AC.state==='suspended')AC.resume();
+  if(G.mode!=='play')return; mapPoint(e); pressing=true; const{x,y}=pointer;
+  if(G.towerArmed){ const s=slotAt(x,y); if(s&&G.tokens>=towerCost()) buildTower(s); G.towerArmed=false; updateTowerBtn(); return; }
+  const f=flyAt(x,y,30); if(f){ killFly(f,true); return; }
+  if(G.tool==='suction') return;                 // suction is handled in update while pressing
+  const sock=socketAt(x,y); if(sock){ jamRock(sock); return; }
+  const t=toothAt(x,y);
+  if(t){
+    if(G.tool==='scalpel'){ G.drag={tooth:t,lastx:x,lasty:y,mode:'cut'}; blip(240,0.04,'sawtooth',0.1); }
+    else if(t.impacted){ popup('IMPACTED — use the 🔪 SCALPEL', t.baseX,t.baseY-42,'#6ad0ff',15); blip(120,0.1,'square',0.12); }
+    else { G.drag={tooth:t,lastx:x,lasty:y,mode:'pull'}; blip(150,0.05,'square',0.12); }
+  } }
+function onMove(e){ if(G.mode!=='play'){ mapPoint(e); return; } mapPoint(e);
+  if(!G.drag) return; const d=G.drag,t=d.tooth;
+  const dx=pointer.x-d.lastx, dy=pointer.y-d.lasty, dist=Math.hypot(dx,dy);
+  if(d.mode==='cut'){
+    // slice across the tooth to sever it from the gum
+    t.cut=clamp(t.cut + dist*(1+G.upgrades.grip*0.3)*0.0034, 0,1);
+    if(dist>2){ if(Math.random()<0.5)blip(700+Math.random()*300,0.02,'sawtooth',0.06);
+      if(Math.random()<0.4)G.particles.push(mkPart(pointer.x,pointer.y,'blood')); }
+    addPain(dist*0.0005); d.lastx=pointer.x; d.lasty=pointer.y;
+    if(t.cut>=1){ severTooth(t); G.drag=null; }
+  } else {
+    // rotten teeth are barely hanging on — they loosen much faster
+    const gain=(1+G.upgrades.grip*0.5)*(t.decayed?0.0042:0.0016); t.loosen=clamp(t.loosen+dist*gain,0,1);
+    t.x=t.baseX+(pointer.x-t.baseX)*0.32*t.loosen; t.y=t.baseY+(pointer.y-t.baseY)*0.32*t.loosen;
+    if(dist>2&&Math.random()<0.3){ blip(200+t.loosen*400,0.03,'square',0.06); if(Math.random()<0.2)crackSound(); }
+    addPain(dist*0.0004); d.lastx=pointer.x; d.lasty=pointer.y;
+  } }
+function onUp(e){ pressing=false; if(G.mode!=='play')return;
+  if(G.drag){ const d=G.drag, t=d.tooth;
+    if(d.mode==='cut'){ if(t.cut>=0.85) severTooth(t); else if(t.cut>0.1) addPain(0.02); }
+    else { const thresh=t.decayed?0.55:0.7; if(t.loosen>=thresh) yankTooth(t);
+      else if(t.loosen>0.1){ addPain(0.02); G.streak=0; updateHUD(); } }
+    G.drag=null; } }
+function severTooth(t){ if(t.pulled)return;
+  for(let i=0;i<12;i++)G.particles.push(mkPart(t.baseX,t.baseY,'blood'));
+  noise(0.12,0.32,500); yankTooth(t); }   // shared outcome (tokens / penalty / verse)
+cvs.addEventListener('mousedown',onDown); window.addEventListener('mousemove',onMove); window.addEventListener('mouseup',onUp);
+cvs.addEventListener('touchstart',onDown,{passive:false});
+cvs.addEventListener('touchmove',e=>{e.preventDefault();onMove(e);},{passive:false});
+window.addEventListener('touchend',onUp);
+// mouse wheel selects rock size
+window.addEventListener('wheel',e=>{ if(G.mode!=='play')return; e.preventDefault();
+  const dir=e.deltaY>0?1:-1; selectRock((G.selRock+dir+SIZES.length)%SIZES.length); },{passive:false});
+window.addEventListener('keydown',e=>{
+  if(G.mode==='tetris'){ const k=e.key;
+    if(k==='ArrowLeft'){e.preventDefault();tetMove(-1);}
+    else if(k==='ArrowRight'){e.preventDefault();tetMove(1);}
+    else if(k==='ArrowUp'){e.preventDefault();tetRotate();}
+    else if(k==='ArrowDown'){e.preventDefault();tetSoft();}
+    else if(k===' '){e.preventDefault();tetHard();}
+    return; }
+  if(e.key>='1'&&e.key<='3') selectRock(+e.key-1);
+  if(e.key==='s'||e.key==='S') toggleStrobe();
+  if(e.key==='c'||e.key==='C') cycleTool();
+});
+
+/* ---------- STROBE (opt-in; photosensitivity hazard) ----------
+   Full-screen white<->black flashing while playing. OFF by default and gated
+   behind a warning because >3 flashes/sec can trigger photosensitive seizures. */
+const strobeEl=document.getElementById('strobe');
+let strobeOn=false, _strobeInt=null, _strobeBlack=false, _strobeEnd=0;
+function toggleStrobe(){ setStrobe(!strobeOn); }
+function setStrobe(on){ strobeOn=on;            // opt-in switch only; flashing happens on extraction
+  if(!on && _strobeInt){ clearInterval(_strobeInt); _strobeInt=null; }
+  strobeEl.style.display='none';
+  const btn=document.getElementById('strobebtn');
+  btn.classList.toggle('on',on); document.getElementById('strobestate').textContent=on?'ON':'OFF';
+}
+// fire a brief white/black strobe burst — ONLY called right after a tooth is removed
+function strobeBurst(){
+  if(!strobeOn || G.patientIndex<1) return;       // never on round 1
+  _strobeEnd = performance.now() + 550;          // short, sharp burst per extraction
+  if(_strobeInt) return;                         // already bursting -> just extend the window
+  // 18ms => ~28 flashes per second
+  _strobeInt=setInterval(()=>{
+    if(performance.now()>=_strobeEnd || (G.mode!=='play' && G.mode!=='tetris')){
+      clearInterval(_strobeInt); _strobeInt=null; strobeEl.style.display='none'; return; }
+    _strobeBlack=!_strobeBlack;
+    strobeEl.style.display='block';
+    strobeEl.style.background=_strobeBlack?'#000':'#fff';
+  }, 18);
+}
+document.getElementById('strobebtn').onclick=toggleStrobe;
+
+/* ---------- instrument: grips (pull) / scalpel (cut) / suction (blood) ---------- */
+const TOOLS=['grips','scalpel','suction'];
+const TOOL_LABEL={grips:'🧤 GRIPS', scalpel:'🔪 SCALPEL', suction:'🩸 SUCTION'};
+function setTool(t){ G.tool=t;
+  const b=document.getElementById('toolbtn');
+  b.textContent=TOOL_LABEL[t];
+  b.classList.toggle('scalpel', t==='scalpel'); b.classList.toggle('suction', t==='suction');
+  blip(t==='scalpel'?620:t==='suction'?420:300,0.06,'triangle',0.18);
+}
+function cycleTool(){ setTool(TOOLS[(TOOLS.indexOf(G.tool)+1)%TOOLS.length]); }
+document.getElementById('toolbtn').onclick=cycleTool;
+
+/* ---------- actions ---------- */
+function yankTooth(t){
+  t.pulled=true; t.x=t.baseX; t.y=t.baseY;
+  G.shake=Math.min(G.shake+16,34); G.zoomTarget=1.08; setTimeout(()=>G.zoomTarget=1,120);
+  G.rotV+=rand(-0.5,0.5)*diz(); G.faceWince=1; G.tongueWince=1; G.warp+=9;
+  yankSound();
+  for(let i=0;i<16;i++)G.particles.push(mkPart(t.x,t.y,'blood'));
+  G.particles.push(mkPart(t.x,t.y-18,'tooth'));
+  if(t.decayed){
+    G.yanked++; G.streak++; if(G.streak>G.bestStreak)G.bestStreak=G.streak;
+    flash('#ff5b6e',0.4); addPain(0.05);
+    popup('ROTTEN OUT! jam a '+SIZES[t.size].name, t.baseX, t.baseY-46, '#9ad13a', 16);
+  } else {
+    // PENALTY: that was a perfectly good tooth
+    G.streak=0; addPain(0.18); G.shake=Math.min(G.shake+18,40); G.rotV+=rand(-0.9,0.9);
+    flash('#ff1133',0.6); wrongTooth();
+    const pen=Math.min(40,G.tokens); G.tokens-=pen;
+    popup('HEALTHY TOOTH! −'+pen+'🪙 😡', t.baseX, t.baseY-50, '#ff4060', 20);
+  }
+  if(G.patientIndex>=1) G.blood=clamp(G.blood+0.22,0,1);  // bleeding starts round 2 (no suction round 1)
+  sayVerse();                         // scripture for every tooth pulled
+  strobeBurst();                      // brief strobe AFTER removal (only if opted in)
+  refreshPaletteNeeds(); updateHUD();
+}
+function jamRock(t){
+  if(G.selRock===t.size){
+    t.rock=true; t.rockSize=t.size; rockGood(); G.shake=Math.min(G.shake+6,30);
+    for(let i=0;i<8;i++)G.particles.push(mkPart(t.x,t.y,'dust'));
+    let base=Math.round((30+G.streak*5)*(1+G.upgrades.payout*0.30));
+    if(t.decayed) base=Math.round(base*1.0); else base=Math.round(base*0.4); // less for fixing your own mistake
+    addTokens(base,t.x,t.y-10,true);
+    popup('PERFECT FIT! ✔', t.x, t.y-40, '#7af0c0', 18);
+    refreshPaletteNeeds(); checkDone();
+  } else {
+    rockBad(); G.streak=0; addPain(0.07); G.shake=Math.min(G.shake+9,30); G.warp+=10; flash('#ff2a2a',0.35);
+    const msg=G.selRock>t.size?'TOO BIG!':'TOO SMALL!';
+    popup(msg+' needs '+SIZES[t.size].name, t.x, t.y-40, '#ff5b6e', 16);
+    for(let i=0;i<6;i++)G.particles.push(mkPart(t.x,t.y,'dust')); updateHUD();
+  }
+}
+function checkDone(){ // every rotten tooth rocked, and no open sockets left (mistakes patched)
+  const done=G.teeth.every(t=> t.decayed ? t.rock : (!t.pulled || t.rock));
+  if(done) setTimeout(endPatient,700);
+}
+function injectNovocaine(){ if(G.mode!=='play'||G.novocaine<=0)return;
+  G.novocaine--; G.numb=6+G.upgrades.syringe*1.5; G.pain=clamp(G.pain-0.7,0,1);
+  numbSound(); flash('#6ad0ff',0.4); document.getElementById('numbtag').style.opacity=1;
+  document.getElementById('numbveil').style.background='rgba(40,140,220,.18)';
+  popup('NUMB! 😵', FACE.cx, FACE.cy, '#6ad0ff', 30); updateSyrBtn(); updateHUD(); }
+document.getElementById('syrbtn').onclick=injectNovocaine;
+function updateSyrBtn(){ document.getElementById('syrcount').textContent='x'+G.novocaine;
+  document.getElementById('syrbtn').style.opacity=G.novocaine>0?1:0.45; }
+function towerCost(){ return 30+G.towers.length*15; }
+function updateTowerBtn(){ const b=document.getElementById('towerbtn');
+  document.getElementById('towercost').textContent=towerCost()+'🪙'; b.classList.toggle('armed',G.towerArmed);
+  b.style.opacity=G.tokens>=towerCost()?1:0.5; }
+document.getElementById('towerbtn').onclick=()=>{ if(G.mode!=='play')return;
+  if(G.tokens<towerCost()){ blip(120,0.15,'sawtooth',0.3); return; } G.towerArmed=!G.towerArmed; updateTowerBtn(); };
+function buildTower(s){ G.tokens-=towerCost(); s.tower={angle:0,cool:0}; G.towers.push(s.tower);
+  blip(440,0.1,'triangle',0.3,660); popup('ZAPPER ONLINE ⚡', s.x, s.y-30, '#b97aff', 16); updateHUD(); updateTowerBtn(); }
+
+/* ---------- flies ---------- */
+function spawnFly(){ if(G.flies.filter(f=>!f.dead).length>10+G.patientIndex*1.5)return; const side=Math.random()<0.5?-1:1;
+  G.flies.push({ x:FACE.cx+side*rand(500,640), y:rand(80,VH-160), tx:0,ty:0, ang:rand(0,6.28),
+    spd:rand(1.3,2.4), dead:false, landed:0, retarget:0, buzz:rand(0,6.28), wantLand:false }); }
+function killFly(f,manual){ f.dead=true; f.fade=1; G.flieskilled=(G.flieskilled||0)+1;
+  document.getElementById('flieskilled').textContent=G.flieskilled; zapSound();
+  for(let i=0;i<6;i++)G.particles.push(mkPart(f.x,f.y,'splat')); addTokens(manual?4:2,f.x,f.y-6,false);
+  if(manual)G.faceWince=Math.max(G.faceWince,0.3); }
+
+/* ---------- tokens / pain ---------- */
+function addTokens(n,x,y,big){ G.tokens+=n; G.runTokens+=n; tokenSound(big?5:Math.min(n,4));
+  popup('+'+n+'🪙',x,y-26,big?'#ffce3a':'#ffe89a',big?30:22);
+  for(let i=0;i<clamp(n/6,2,8);i++)G.particles.push(mkPart(x,y,'coin')); updateHUD(); updateTowerBtn(); }
+function addPain(d){ if(G.numb>0)return; G.pain=clamp(G.pain+d,0,1);
+  if(G.pain>=1)freakout(); document.getElementById('painfill').style.width=(G.pain*100)+'%'; }
+function freakout(){ if(G._freak)return; G._freak=true; blip(330,0.25,'sawtooth',0.3,110); G.streak=0;
+  G.shake=44; G.rotV+=rand(-1.3,1.3)*diz(); G.warp+=24; G.faceWince=1; flash('#fff',0.7);
+  popup('PATIENT FREAKED OUT! 😱',FACE.cx,FACE.cy-150,'#ff5b6e',28);
+  setTimeout(()=>{ G.pain=0.4; document.getElementById('painfill').style.width='40%'; G._freak=false; updateHUD(); },900);
+  updateHUD(); }
+
+/* ---------- particles / popups ---------- */
+function mkPart(x,y,type){ const p={x,y,vx:rand(-3,3),vy:rand(-6,-1),life:1,type,rot:rand(0,6.28),vr:rand(-0.3,0.3)};
+  if(type==='blood'){p.vy=rand(-8,-2);p.size=rand(3,9);p.g=0.35;}
+  if(type==='tooth'){p.vy=rand(-9,-6);p.vx=rand(-4,4);p.size=rand(15,22);p.g=0.4;p.life=1.4;}
+  if(type==='dust'){p.vy=rand(-3,-0.5);p.size=rand(4,10);p.g=0.1;}
+  if(type==='coin'){p.vy=rand(-8,-3);p.vx=rand(-4,4);p.size=rand(8,14);p.g=0.45;}
+  if(type==='splat'){p.vy=rand(-4,2);p.size=rand(2,5);p.g=0.2;p.color='#3a4a1a';}
+  return p; }
+function popup(text,x,y,color,size){ G.popups.push({text,x,y,color:color||'#fff',size:size||22,life:1,vy:-0.8}); }
+function flash(c,a){ const f=document.getElementById('flash'); f.style.background=c; f.style.opacity=a; setTimeout(()=>f.style.opacity=0,60); }
+
+/* ---------- HUD ---------- */
+function updateHUD(){ document.getElementById('tokenval').textContent=G.tokens;
+  document.getElementById('filled').textContent=G.teeth.filter(t=>t.decayed&&t.rock).length;
+  document.getElementById('streak').textContent=G.streak;
+  const cb=document.getElementById('combo');
+  if(G.streak>=3){cb.textContent='🔥 x'+G.streak+' STREAK!';cb.style.opacity=1;} else cb.style.opacity=0; updateSyrBtn(); }
+function diz(){ return 1-G.upgrades.calm*0.18; }
+// CHAOS ramp: round 1 = 0 (pristine), full chaos by round 5
+function chaos(){ return clamp(G.patientIndex/4, 0, 1); }
+
+/* ---------- lifecycle ---------- */
+function startPatient(){ makePatient(); G.mode='play'; G._freak=false; G.towerArmed=false; setMusic();
+  document.getElementById('painfill').style.width='0%'; document.getElementById('grossfill').style.width='0%';
+  document.getElementById('numbtag').style.opacity=0; document.getElementById('numbveil').style.background='rgba(40,140,220,0)';
+  document.getElementById('hud').classList.remove('hidden'); document.getElementById('toolbar').classList.remove('hidden');
+  document.getElementById('title').classList.add('hidden'); document.getElementById('shop').classList.add('hidden');
+  const tut=document.getElementById('tut');
+  if(G.patientIndex===0){ tut.classList.remove('hidden');
+    tut.innerHTML='Pull the 2 🦠 ROTTEN teeth — HOLD &amp; wiggle, then RELEASE · 🖱 SCROLL to size a rock &amp; click the socket to fill it. (It gets… worse from here.)';
+    setTimeout(()=>tut.classList.add('hidden'),9000);
+  } else if(G.patientIndex===2){ tut.classList.remove('hidden');
+    tut.innerHTML='Things are getting strange. 🔵 IMPACTED teeth need the 🔪 SCALPEL · cycle tools with (C) · 🩸 SUCTION clears blood · 🗼 zaps flies';
+    setTimeout(()=>tut.classList.add('hidden'),9000);
+  } else tut.classList.add('hidden');
+  updateSyrBtn(); updateTowerBtn(); updateHUD(); }
+function endPatient(){ document.getElementById('toolbar').classList.add('hidden');
+  document.getElementById('hud').classList.add('hidden'); document.getElementById('tut').classList.add('hidden');
+  startTetris(); }                     // bonus pill-tetris before the shop
+function openShop(){ G.mode='shop'; G.tet=null;
+  document.getElementById('tetrisbar').classList.add('hidden');
+  if(G.tokens>best){best=G.tokens;localStorage.setItem(BEST_KEY,best);}
+  document.getElementById('shopsummary').innerHTML=
+    `${G.patientName}'s rotten teeth are now tasteful gravel.<br>`+
+    `Rotten teeth fixed: <b>${G.decayTotal}</b> · Flies zapped: <b>${G.flieskilled||0}</b> · Best streak: <b>${G.bestStreak}</b><br>`+
+    `💊 Bonus round: <b>${G.tetLines||0}</b> rows of pills dispensed for <b style="color:#7ad06a">${G.tetBonus||0}🪙</b><br>`+
+    `Earned <b style="color:#ffce3a">${G.runTokens} 🪙</b> this run.`;
+  document.getElementById('shoptitle').textContent='PATIENT #'+(G.patientIndex+1)+' DISCHARGED';
+  G.runTokens=0; renderShop(); document.getElementById('shop').classList.remove('hidden'); }
+document.getElementById('nextbtn').onclick=()=>{ G.patientIndex++; startPatient(); };
+document.getElementById('startbtn').onclick=()=>{ initAudio(); if(AC&&AC.state==='suspended')AC.resume();
+  G.tokens=0;G.yanked=0;G.streak=0;G.patientIndex=0;G.runTokens=0;G.flieskilled=0;
+  G.upgrades={grip:0,payout:0,calm:0,syringe:0,voltage:0}; startPatient(); };
+
+/* ============================================================
+   BONUS ROUND — PILL DISPENSARY TETRIS
+   ============================================================ */
+function startTetris(){
+  G.mode='tetris';
+  document.getElementById('tetrisbar').classList.remove('hidden');
+  const cols=10, rows=18, cell=30;
+  const T={ cols, rows, cell,
+    ox:Math.round(VW/2-cols*cell/2), oy:Math.round(VH/2-rows*cell/2)+8,
+    grid:Array.from({length:rows},()=>new Array(cols).fill(-1)),
+    piece:null, next:pick(Object.keys(TETROMINOES)),
+    dropT:0, lines:0, bonus:0, over:false, time:0, flashRows:[], flashT:0 };
+  G.tet=T; G.tetBonus=0; G.tetLines=0;
+  tetSpawn();
+}
+function tetSpawn(){ const T=G.tet; const type=T.next; T.next=pick(Object.keys(TETROMINOES));
+  const def=TETROMINOES[type];
+  T.piece={ type, color:def.color, noRot:def.noRot, cells:def.cells.map(c=>c.slice()), cx:4, cy:1 };
+  if(tetCollide(T.piece,0,0,T.piece.cells)) tetGameOver(); }
+function tetCollide(p,dx,dy,cells){ const T=G.tet;
+  for(const [ox,oy] of cells){ const gx=p.cx+ox+dx, gy=p.cy+oy+dy;
+    if(gx<0||gx>=T.cols||gy>=T.rows) return true;
+    if(gy>=0 && T.grid[gy][gx]>=0) return true; }
+  return false; }
+function tetMove(dx){ const T=G.tet; if(!T||T.over||!T.piece)return;
+  if(!tetCollide(T.piece,dx,0,T.piece.cells)){ T.piece.cx+=dx; blip(300,0.03,'square',0.1); } }
+function tetRotate(){ const T=G.tet; if(!T||T.over||!T.piece||T.piece.noRot)return;
+  const r=T.piece.cells.map(([x,y])=>[-y,x]);
+  for(const k of [0,-1,1,-2,2]){ if(!tetCollide(T.piece,k,0,r)){ T.piece.cells=r; T.piece.cx+=k; blip(520,0.04,'triangle',0.12); return; } } }
+function tetSoft(){ const T=G.tet; if(!T||T.over||!T.piece)return;
+  if(!tetCollide(T.piece,0,1,T.piece.cells)){ T.piece.cy++; T.dropT=0; } else tetLock(); }
+function tetHard(){ const T=G.tet; if(!T||T.over||!T.piece)return;
+  let n=0; while(!tetCollide(T.piece,0,1,T.piece.cells)){ T.piece.cy++; n++; }
+  noise(0.06,0.25,500); tetLock(); }
+function tetLock(){ const T=G.tet; const p=T.piece;
+  for(const [ox,oy] of p.cells){ const gx=p.cx+ox, gy=p.cy+oy; if(gy>=0&&gy<T.rows&&gx>=0&&gx<T.cols) T.grid[gy][gx]=p.color; }
+  blip(140,0.08,'square',0.18,90);
+  // find full rows
+  const full=[]; for(let r=0;r<T.rows;r++) if(T.grid[r].every(c=>c>=0)) full.push(r);
+  if(full.length){ T.flashRows=full; T.flashT=0.25;
+    // squish sound + splat particles across the rows (in board space)
+    for(const r of full){ for(let c=0;c<T.cols;c++){ const px=T.ox+c*T.cell+T.cell/2, py=T.oy+r*T.cell+T.cell/2;
+      for(let i=0;i<3;i++)G.particles.push(mkPart(px,py,'splat')); } }
+    setTimeout(()=>tetClearRows(full),200);
+    const n=full.length; const gain=Math.round(LINE_TOKENS[n]*(1+G.upgrades.payout*0.3)*(1+G.patientIndex*0.05));
+    T.lines+=n; T.bonus+=gain; G.tetLines=T.lines; G.tetBonus=T.bonus;
+    addTokens(gain, VW/2, T.oy+ (full[0])*T.cell, true);
+    popup((n>=4?'FULL PRESCRIPTION! ':'DISPENSED! x'+n+' ')+'+'+gain+'🪙', VW/2, T.oy-20, n>=4?'#ffce3a':'#7ad06a', n>=4?28:22);
+    noise(0.18,0.4,400);
+  } else { tetSpawn(); }
+}
+function tetClearRows(full){ const T=G.tet;
+  full.sort((a,b)=>a-b);
+  for(const r of full){ T.grid.splice(r,1); T.grid.unshift(new Array(T.cols).fill(-1)); }
+  T.flashRows=[]; tetSpawn(); }
+function tetGameOver(){ const T=G.tet; if(T.over)return; T.over=true; T.piece=null;
+  noise(0.4,0.4,200); popup('💊 OVERDOSE! the pills spilled over the top', VW/2, VH/2, '#ff6a7a', 24);
+  setTimeout(openShop, 1600); }
+document.getElementById('cashout').onclick=()=>{ if(G.mode==='tetris') openShop(); };
+// tetris control buttons (also work for touch)
+document.querySelectorAll('#tetrisbar .tbtn.tg').forEach(b=>{
+  const act=()=>{ const a=b.dataset.a;
+    if(a==='left')tetMove(-1); else if(a==='right')tetMove(1); else if(a==='rot')tetRotate();
+    else if(a==='soft')tetSoft(); else if(a==='drop')tetHard(); };
+  b.addEventListener('click',act);
+});
+
+function tetUpdate(dt){ const T=G.tet; if(!T)return; T.time+=dt;
+  if(T.flashT>0) T.flashT-=dt;
+  if(T.over||T.flashRows.length) return;
+  // slow & easy on early rounds; speeds up as chaos rises
+  const interval=Math.max(0.16, (1.05-chaos()*0.5)-T.lines*0.012);
+  T.dropT+=dt; if(T.dropT>=interval){ T.dropT=0;
+    if(!tetCollide(T.piece,0,1,T.piece.cells)) T.piece.cy++; else tetLock(); }
+}
+function drawTetris(){ const T=G.tet; if(!T)return;
+  const bx=T.ox, by=T.oy, bw=T.cols*T.cell, bh=T.rows*T.cell;
+  // moist board
+  ctx.save();
+  ctx.fillStyle='rgba(24,12,16,.9)'; ctx.beginPath(); ctx.roundRect(bx-14,by-14,bw+28,bh+28,14); ctx.fill();
+  ctx.strokeStyle='#7a3a4a'; ctx.lineWidth=5; ctx.stroke();
+  // faint grid lines
+  ctx.strokeStyle='rgba(255,255,255,.05)'; ctx.lineWidth=1;
+  for(let c=0;c<=T.cols;c++){ ctx.beginPath(); ctx.moveTo(bx+c*T.cell,by); ctx.lineTo(bx+c*T.cell,by+bh); ctx.stroke(); }
+  for(let r=0;r<=T.rows;r++){ ctx.beginPath(); ctx.moveTo(bx,by+r*T.cell); ctx.lineTo(bx+bw,by+r*T.cell); ctx.stroke(); }
+  // locked creatures
+  for(let r=0;r<T.rows;r++) for(let c=0;c<T.cols;c++){ const v=T.grid[r][c]; if(v<0)continue;
+    const flashing=T.flashRows.includes(r)&&((T.flashT*20|0)%2===0);
+    drawCreatureCell(bx+c*T.cell, by+r*T.cell, T.cell, v, T.time*5+c*0.6+r*0.4, false, flashing); }
+  // falling piece
+  if(T.piece){ const p=T.piece;
+    // ghost
+    let gy=0; while(!tetCollide(p,0,gy+1,p.cells)) gy++;
+    ctx.globalAlpha=0.22;
+    for(const [ox,oy] of p.cells){ const c=p.cx+ox, r=p.cy+oy+gy; if(r<0)continue;
+      drawCreatureCell(bx+c*T.cell, by+r*T.cell, T.cell, p.color, 0, false, false); }
+    ctx.globalAlpha=1;
+    p.cells.forEach(([ox,oy],i)=>{ const c=p.cx+ox, r=p.cy+oy; if(r<0)return;
+      drawCreatureCell(bx+c*T.cell, by+r*T.cell, T.cell, p.color, T.time*7+i, i===0, false); });
+  }
+  ctx.restore();
+  // side panel text
+  ctx.save(); ctx.textAlign='left'; ctx.fillStyle='#fff';
+  const tx=bx+bw+34, ty=by+30;
+  ctx.font='bold 26px Trebuchet MS'; ctx.fillStyle='#7ad06a'; ctx.fillText('PILL DISPENSARY', tx, ty);
+  ctx.font='15px Trebuchet MS'; ctx.fillStyle='#cdbfe0';
+  ctx.fillText('Stack the spilled pills.', tx, ty+30);
+  ctx.fillText('Fill a row to dispense it', tx, ty+52);
+  ctx.fillText('into 🪙 tokens!', tx, ty+74);
+  ctx.font='bold 20px Trebuchet MS'; ctx.fillStyle='#fff';
+  ctx.fillText('Rows dispensed: '+T.lines, tx, ty+118);
+  ctx.fillStyle='#ffce3a'; ctx.fillText('Bonus: '+T.bonus+' 🪙', tx, ty+146);
+  ctx.font='13px Trebuchet MS'; ctx.fillStyle='#9a8fb0';
+  ctx.fillText('◀ ▶ move   ↑ rotate', tx, ty+186);
+  ctx.fillText('↓ soft drop   SPACE hard drop', tx, ty+206);
+  ctx.fillText('Cash out any time below.', tx, ty+226);
+  // next piece preview
+  ctx.fillStyle='#cdbfe0'; ctx.font='15px Trebuchet MS'; ctx.fillText('NEXT:', tx, ty+262);
+  const nd=TETROMINOES[T.next];
+  nd.cells.forEach(([ox,oy])=> drawCreatureCell(tx+50+ox*22+22, ty+255+oy*22, 20, nd.color, T.time*5+ox, false, false));
+  ctx.restore();
+}
+// a single PILL / CAPSULE in a tetris cell
+function drawCreatureCell(px,py,cell,variant,phase,head,flash){
+  const P=PILLS[variant]||PILLS[0];
+  const bob=Math.sin(phase)*cell*0.025;
+  ctx.save(); ctx.translate(px+cell/2, py+cell/2+bob);
+  // soft drop shadow
+  ctx.fillStyle='rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(2,cell*0.34,cell*0.34,cell*0.12,0,0,6.28); ctx.fill();
+  if(P.shape==='capsule'){
+    const cw=cell*0.86, ch=cell*0.52, r=ch/2;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(-cw/2,-ch/2,cw,ch,r); ctx.clip();
+    ctx.fillStyle=flash?'#fff':P.a; ctx.fillRect(-cw/2,-ch/2,cw/2,ch);          // left half
+    ctx.fillStyle=flash?'#fff':P.b; ctx.fillRect(0,-ch/2,cw/2+1,ch);            // right half
+    ctx.fillStyle='rgba(0,0,0,.16)'; ctx.fillRect(-1.2,-ch/2,2.4,ch);          // seam
+    ctx.fillStyle='rgba(255,255,255,.5)'; ctx.beginPath();                      // gloss
+    ctx.ellipse(0,-ch*0.24,cw*0.42,ch*0.16,0,0,6.28); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath();
+    ctx.ellipse(-cw*0.28,-ch*0.2,cw*0.1,ch*0.12,0,0,6.28); ctx.fill();          // shine dot
+    ctx.restore();
+    ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.roundRect(-cw/2,-ch/2,cw,ch,r); ctx.stroke();
+  } else {
+    const rr=cell*0.42;
+    const g=ctx.createRadialGradient(-rr*0.3,-rr*0.35,1,0,0,rr*1.1);
+    g.addColorStop(0,'#ffffff'); g.addColorStop(0.45,flash?'#fff':P.a); g.addColorStop(1,P.b);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,rr,0,6.28); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.22)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(0,0,rr,0,6.28); ctx.stroke();
+    ctx.strokeStyle='rgba(0,0,0,.2)'; ctx.lineWidth=1.5;                         // score line
+    ctx.beginPath(); ctx.moveTo(0,-rr*0.72); ctx.lineTo(0,rr*0.72); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.beginPath();                      // gloss
+    ctx.ellipse(-rr*0.32,-rr*0.4,rr*0.3,rr*0.15,-0.5,0,6.28); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- shop ---------- */
+function renderShop(){ const box=document.getElementById('shopitems'); box.innerHTML='';
+  for(const key in UPG){ const def=UPG[key], lvl=G.upgrades[key], maxed=lvl>=def.max, cost=def.cost(lvl);
+    const row=document.createElement('div'); row.className='shop-item';
+    row.innerHTML=`<div><div class="name">${def.name}</div><div class="desc">${def.desc}</div>
+      <div class="lvl">Lv ${lvl}/${def.max}</div></div>
+      <button class="btn" style="font-size:15px;padding:8px 16px;${maxed?'opacity:.4;':G.tokens>=cost?'':'opacity:.5;'}">${maxed?'MAX':cost+'🪙'}</button>`;
+    const btn=row.querySelector('button');
+    if(!maxed) btn.onclick=()=>{ if(G.tokens>=cost){ G.tokens-=cost; G.upgrades[key]++;
+      blip(660,0.1,'triangle',0.3,990); tokenSound(3); document.getElementById('tokenval').textContent=G.tokens; renderShop(); }
+      else blip(120,0.15,'sawtooth',0.3); };
+    box.appendChild(row); } }
+
+/* ---------- update ---------- */
+let lastT=performance.now(), flyTimer=0;
+function update(dt){ G.time+=dt; const d=diz();
+  // BONUS ROUND: calm on round 1, devolves into chaos with the rounds
+  if(G.mode==='tetris'){ const tc=chaos(); G.hue+=dt*45*tc;
+    G.rot=(Math.sin(G.time*0.9)*0.055 + Math.sin(G.time*2.4)*0.022)*tc;   // queasy board sway scales with chaos
+    G.zoom+=(1-G.zoom)*0.15; G.zoomBreath=1+Math.sin(G.time*1.5)*0.02*tc; G.shake*=0.8;
+    for(let i=G.particles.length-1;i>=0;i--){ const p=G.particles[i]; p.vy+=p.g||0.3; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      p.life-=dt*1.1; if(p.life<=0||p.y>VH+60)G.particles.splice(i,1); }
+    for(let i=G.popups.length-1;i>=0;i--){ const p=G.popups[i]; p.y+=p.vy; p.vy*=0.98; p.life-=dt*0.9; if(p.life<=0)G.popups.splice(i,1); }
+    tetUpdate(dt);
+    if(tc<0.02){ cvs.style.filter='none'; if(meltDisp)meltDisp.setAttribute('scale','0'); }
+    else { if(meltDisp) meltDisp.setAttribute('scale', ((4.5+Math.sin(G.time*0.8)*2.5)*tc).toFixed(1));
+      cvs.style.filter=`url(#melt) hue-rotate(${(G.time*60*tc)%360}deg) saturate(${(1+0.5*tc).toFixed(2)}) contrast(${(1+0.12*tc).toFixed(2)})`; }
+    return; }
+  G.rotV*=0.94; const ch=chaos();
+  // sway grows with PAIN and with CHAOS (zero on round 1)
+  const sway=(0.18 + G.pain*1.15)*d*ch;
+  const tgt=(Math.sin(G.time*0.7)*0.06 + Math.sin(G.time*1.9)*0.03 + Math.sin(G.time*0.23)*0.04)*sway;
+  G.rot+=(tgt-G.rot)*0.05+G.rotV*dt; G.rot=clamp(G.rot,-0.7,0.7);
+  G.hue+=dt*(34-G.upgrades.calm*5)*ch;
+  // periodic lurch — scales with pain AND chaos
+  G.lurch-=dt; if(G.lurch<=0){ G.lurch=rand(3.5,6.5); G.rotV+=rand(-0.4,0.4)*d*(0.25+G.pain)*ch; G.zoomTarget=1+0.06*d*(0.3+G.pain)*ch; setTimeout(()=>G.zoomTarget=1,200); G.warp+=8*d*(0.3+G.pain)*ch; }
+  G.zoom+=(G.zoomTarget-G.zoom)*0.12; G.zoomBreath=1+Math.sin(G.time*1.1)*0.022*d*(0.4+G.pain)*ch;
+  G.shake*=0.86; G.warp*=0.92;
+  G.faceWince=Math.max(0,G.faceWince-dt*1.6); G.tongueWince=Math.max(0,G.tongueWince-dt*1.2);
+  if(G.numb>0){ G.numb-=dt; G.pain=clamp(G.pain-dt*0.5,0,1);
+    document.getElementById('painfill').style.width=(G.pain*100)+'%';
+    if(G.numb<=0){ document.getElementById('numbtag').style.opacity=0; document.getElementById('numbveil').style.background='rgba(40,140,220,0)'; } }
+  for(const t of G.teeth){ t.wob+=dt*3;
+    if(!t.pulled&&(!G.drag||G.drag.tooth!==t)){ t.x+=(t.baseX-t.x)*0.2; t.y+=(t.baseY-t.y)*0.2;
+      if(t.loosen>0&&t.loosen<0.7)t.loosen*=0.985; } }
+  if(G.mode==='play'){
+    // flies only from round 2 onward, and more of them as chaos rises
+    if(G.patientIndex>=1){ flyTimer-=dt; if(flyTimer<=0){ spawnFly(); if(Math.random()<0.4*ch)spawnFly(); flyTimer=rand(0.7,1.7)/(0.5+ch)-Math.min(G.patientIndex*0.12,1.0); } }
+    updateFlies(dt); updateTowers(dt);
+    let landed=G.flies.filter(f=>!f.dead&&f.landed>0.5).length;
+    G.gross=clamp(G.gross+(landed*0.04-0.015)*dt + (G.blood>0.5?G.blood*0.03*dt:0), 0,1);
+    if(landed>0) addPain(landed*0.004*dt*16);
+    document.getElementById('grossfill').style.width=(G.gross*100)+'%';
+    if(!G.drag&&G.numb<=0){ G.pain=clamp(G.pain-dt*0.02,0,1); document.getElementById('painfill').style.width=(G.pain*100)+'%'; }
+    // round progress, distress, blood, music distortion (all scale with chaos)
+    const ext=G.teeth.filter(t=>t.decayed&&t.pulled).length;
+    G.roundProg = G.decayTotal? ext/G.decayTotal : 0;
+    G.distress = clamp((G.roundProg*0.65 + G.pain*0.6)*ch, 0, 1);
+    if(G.patientIndex>=2) setDistortion(clamp((G.roundProg*0.7 + G.pain*0.4)*ch, 0, 1));
+    // bleeding only from round 2 onward
+    if(G.patientIndex>=1 && G.teeth.some(t=>t.pulled&&!t.rock)) G.blood=clamp(G.blood+dt*0.04,0,1);
+    if(G.blood>0.6) addPain(dt*0.02);
+    // SUCTION: hold the suction wand over the mouth to clear blood
+    if(G.tool==='suction' && pressing && inMouth(pointer.x,pointer.y) && G.blood>0){
+      G.blood=clamp(G.blood-dt*0.7,0,1);
+      if(Math.random()<0.3) blip(180+Math.random()*120,0.04,'sawtooth',0.08,90);
+      for(let i=0;i<2;i++) G.particles.push(mkPart(pointer.x,pointer.y,'blood'));
+    }
+  }
+  for(let i=G.beams.length-1;i>=0;i--){ G.beams[i].life-=dt*6; if(G.beams[i].life<=0)G.beams.splice(i,1); }
+  for(let i=G.particles.length-1;i>=0;i--){ const p=G.particles[i]; p.vy+=p.g||0.3; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+    p.life-=dt*(p.type==='tooth'?0.7:1.1); if(p.life<=0||p.y>VH+60)G.particles.splice(i,1); }
+  for(let i=G.flies.length-1;i>=0;i--){ const f=G.flies[i]; if(f.dead){ f.fade-=dt*2; if(f.fade<=0)G.flies.splice(i,1);} }
+  for(let i=G.popups.length-1;i>=0;i--){ const p=G.popups[i]; p.y+=p.vy; p.vy*=0.98; p.life-=dt*0.9; if(p.life<=0)G.popups.splice(i,1); }
+  // melting filter + hue spin — scaled by chaos (round 1 is perfectly still)
+  const warp=(3*d + G.warp*0.5*d)*ch;
+  if(meltDisp) meltDisp.setAttribute('scale', warp.toFixed(1));
+  if(ch<0.02){ cvs.style.filter='none'; }
+  else cvs.style.filter=`url(#melt) hue-rotate(${(G.time*40*d*ch)%360}deg) saturate(${(1+0.45*d*ch).toFixed(2)})`;
+}
+function updateFlies(dt){ for(const f of G.flies){ if(f.dead)continue; f.buzz+=dt*30; f.retarget-=dt;
+  if(f.retarget<=0){ f.retarget=rand(0.8,1.8);
+    if(Math.random()<0.5){ const t=G.teeth[Math.floor(Math.random()*G.teeth.length)];
+      f.tx=t.baseX+rand(-20,20); f.ty=t.baseY+rand(-20,20); f.wantLand=true; }
+    else { f.tx=FACE.cx+rand(-380,380); f.ty=FACE.cy+rand(-220,260); f.wantLand=false; } }
+  const dx=f.tx-f.x, dy=f.ty-f.y, dd=Math.hypot(dx,dy)||1;
+  if(dd<24&&f.wantLand) f.landed=clamp(f.landed+dt*2,0,1);
+  else { f.landed=clamp(f.landed-dt*2,0,1); f.x+=dx/dd*f.spd+Math.cos(f.buzz)*1.2; f.y+=dy/dd*f.spd+Math.sin(f.buzz*1.3)*1.2; }
+  f.x+=Math.cos(f.buzz)*0.8; f.y+=Math.sin(f.buzz)*0.8; } }
+function updateTowers(dt){ const range=200+G.upgrades.voltage*55, rate=0.55-G.upgrades.voltage*0.08;
+  for(const s of G.towerSlots){ const tw=s.tower; if(!tw)continue; tw.cool-=dt;
+    let bf=null,bd=range; for(const f of G.flies){ if(f.dead)continue; const dd=Math.hypot(f.x-s.x,f.y-s.y); if(dd<bd){bd=dd;bf=f;} }
+    if(bf){ tw.angle=Math.atan2(bf.y-s.y,bf.x-s.x); if(tw.cool<=0){ tw.cool=rate; G.beams.push({x1:s.x,y1:s.y,x2:bf.x,y2:bf.y,life:1}); killFly(bf,false); } } } }
+
+/* ---------- render ---------- */
+function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0);
+  const hue=G.hue%360;
+  const g=ctx.createRadialGradient(VW/2,VH/2,80,VW/2,VH/2,VW*0.8);
+  g.addColorStop(0,`hsl(${(hue+300)%360} 55% 18%)`); g.addColorStop(1,`hsl(${hue%360} 45% 6%)`);
+  ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+  if(G.mode==='tetris' && chaos()>0.05){ drawMcCollough(); }   // illusion grating (not on round 1)
+  else { ctx.save(); ctx.globalAlpha=0.06*chaos();
+    for(let i=0;i<16;i++){ const yy=(i/16)*VH+Math.sin(G.time*1.4+i)*22;
+      ctx.fillStyle=`hsl(${(hue+i*22)%360} 80% 55%)`; ctx.fillRect(0,yy,VW,7); } ctx.restore();
+    if((G.mode==='play'||G.mode==='shop') && chaos()>0.02) drawSwirl(FACE.cx,FACE.cy); }
+
+  ctx.save();
+  const sx=(Math.random()*2-1)*G.shake*0.45, sy=(Math.random()*2-1)*G.shake*0.45;
+  G._sx=sx; G._sy=sy;
+  ctx.translate(VW/2+sx,VH/2+sy); ctx.rotate(G.rot); const z=G.zoom*G.zoomBreath; ctx.scale(z,z); ctx.translate(-VW/2,-VH/2);
+  if(G.mode==='play'||G.mode==='shop'){ drawChair(); drawFace();
+    for(const t of G.teeth) drawTooth(t); drawBloodPool(); drawTowerSlots(); for(const f of G.flies) drawFly(f); drawBeams(); }
+  else if(G.mode==='tetris'){ drawTetris(); }
+  for(const p of G.particles) drawParticle(p);
+  for(const p of G.popups){ ctx.globalAlpha=clamp(p.life,0,1); ctx.font=`bold ${p.size}px Trebuchet MS`;
+    ctx.textAlign='center'; ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.6)';
+    ctx.strokeText(p.text,p.x,p.y); ctx.fillStyle=p.color; ctx.fillText(p.text,p.x,p.y); }
+  ctx.globalAlpha=1; ctx.restore();
+  if(G.mode==='play'){ drawCursor(screenPt.x,screenPt.y); drawCrosshair(screenPt.x,screenPt.y); }
+}
+
+// McCollough-effect induction grating: red horizontal vs green vertical patches
+function drawMcCollough(){ const cell=68, t=Math.floor(G.time*4)%2;
+  for(let gy=0; gy<VH; gy+=cell) for(let gx=0; gx<VW; gx+=cell){
+    const horiz=(((gx/cell|0)+(gy/cell|0))%2===0);
+    ctx.save(); ctx.beginPath(); ctx.rect(gx,gy,cell,cell); ctx.clip();
+    if(horiz){ for(let y=gy;y<gy+cell;y+=8){ ctx.fillStyle=(((y/8|0)+t)%2)?'#d8082c':'#0a0a0a'; ctx.fillRect(gx,y,cell,4); } }
+    else     { for(let x=gx;x<gx+cell;x+=8){ ctx.fillStyle=(((x/8|0)+t)%2)?'#08c828':'#0a0a0a'; ctx.fillRect(x,gy,4,cell); } }
+    ctx.restore(); }
+}
+// hypnotic rotating spiral behind the horse's head
+function drawSwirl(cx,cy){ ctx.save(); ctx.translate(cx,cy); ctx.rotate(G.time*0.28);
+  ctx.globalAlpha=0.18*chaos(); ctx.lineCap='round';
+  for(let s=0;s<2;s++){ ctx.rotate(Math.PI); ctx.lineWidth=26;
+    ctx.strokeStyle = s? '#3a1a6a':'#0c0420';
+    const turns=5, steps=200, maxR=820; ctx.beginPath();
+    for(let i=0;i<=steps;i++){ const t=i/steps, ang=t*turns*Math.PI*2, r=t*maxR;
+      const x=Math.cos(ang)*r, y=Math.sin(ang)*r; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.stroke(); }
+  ctx.globalAlpha=1; ctx.restore();
+}
+// rising pool of blood in the mouth (over the teeth) — suck it out
+function drawBloodPool(){ if(G.blood<=0.02)return; const m=MOUTH;
+  ctx.save(); ctx.beginPath(); ctx.ellipse(m.cx,m.cy,m.rx,m.ry,0,0,6.28); ctx.clip();
+  const top=m.cy + m.ry - (G.blood)*(m.ry*2);    // surface rises with level
+  const grd=ctx.createLinearGradient(0,top,0,m.cy+m.ry); grd.addColorStop(0,'#9a0d18'); grd.addColorStop(1,'#4a050c');
+  ctx.fillStyle=grd; ctx.beginPath();
+  ctx.moveTo(m.cx-m.rx, m.cy+m.ry);
+  for(let x=-m.rx;x<=m.rx;x+=20){ const yy=top+Math.sin(x*0.04+G.time*2.5)*5; ctx.lineTo(m.cx+x, yy); }
+  ctx.lineTo(m.cx+m.rx, m.cy+m.ry); ctx.closePath(); ctx.fill();
+  // glossy surface line + floating clots
+  ctx.strokeStyle='rgba(255,120,120,.35)'; ctx.lineWidth=2; ctx.beginPath();
+  for(let x=-m.rx;x<=m.rx;x+=20){ const yy=top+Math.sin(x*0.04+G.time*2.5)*5; (x===-m.rx?ctx.moveTo:ctx.lineTo).call(ctx,m.cx+x,yy); } ctx.stroke();
+  ctx.fillStyle='rgba(60,4,8,.7)';
+  for(let i=0;i<4;i++){ const cxp=m.cx+Math.sin(i*2.1+G.time*0.6)*m.rx*0.5, cyp=top+24+i*12;
+    if(cyp<m.cy+m.ry) { ctx.beginPath(); ctx.ellipse(cxp,cyp,10,6,i,0,6.28); ctx.fill(); } }
+  ctx.restore();
+}
+function drawChair(){ const cx=FACE.cx, cy=FACE.cy; ctx.save();
+  ctx.fillStyle='#1d6e74'; ctx.beginPath(); ctx.roundRect(cx-150,cy-260,300,180,40); ctx.fill();
+  ctx.fillStyle='#15565b'; ctx.beginPath(); ctx.roundRect(cx-130,cy-250,260,150,34); ctx.fill();
+  ctx.fillStyle='#1d6e74'; ctx.beginPath(); ctx.roundRect(cx-260,cy-120,520,420,46); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.15)'; ctx.lineWidth=4;
+  for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(cx+i*120,cy-80); ctx.lineTo(cx+i*120,cy+260); ctx.stroke(); }
+  ctx.strokeStyle='#9fb6b8'; ctx.lineWidth=12; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(cx-300,cy+260); ctx.lineTo(cx-300,cy+120); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx+300,cy+260); ctx.lineTo(cx+300,cy+120); ctx.stroke();
+  ctx.fillStyle='#cfe2e4'; ctx.beginPath(); ctx.ellipse(cx+260,cy-230,52,30,0.4,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(255,255,210,.5)'; ctx.beginPath(); ctx.ellipse(cx+200,cy-150,90,60,0.3,0,6.28); ctx.fill();
+  ctx.restore(); }
+
+// long HORSE head: narrow poll/forehead, wide jowl, broad muzzle
+function headPath(cx,cy,HW,HH){ const topY=cy-HH, muzY=cy+HH*0.86;
+  ctx.beginPath(); ctx.moveTo(cx, topY);
+  ctx.bezierCurveTo(cx+HW*0.46, topY+HH*0.02, cx+HW*0.86, cy-HH*0.42, cx+HW*0.97, cy-HH*0.05);
+  ctx.bezierCurveTo(cx+HW*1.04, cy+HH*0.18, cx+HW*1.0,  cy+HH*0.48, cx+HW*0.92, cy+HH*0.66);
+  ctx.bezierCurveTo(cx+HW*0.86, cy+HH*0.8,  cx+HW*0.52, muzY,        cx, muzY+HH*0.02);
+  ctx.bezierCurveTo(cx-HW*0.52, muzY,        cx-HW*0.86, cy+HH*0.8,  cx-HW*0.92, cy+HH*0.66);
+  ctx.bezierCurveTo(cx-HW*1.0,  cy+HH*0.48,  cx-HW*1.04, cy+HH*0.18, cx-HW*0.97, cy-HH*0.05);
+  ctx.bezierCurveTo(cx-HW*0.86, cy-HH*0.42,  cx-HW*0.46, topY+HH*0.02, cx, topY);
+  ctx.closePath(); }
+
+function drawFace(){ const cx=FACE.cx, cy=FACE.cy, L=G.look||makeLook();
+  // distress rises through the round → a baseline wince/tremor on top of momentary winces
+  const w=clamp(Math.max(G.faceWince, (G.distress||0)*0.6),0,1.4);
+  ctx.save();
+  const HW=L.headW, HH=L.headH, SK=L.sick;
+  const eyeY=cy-HH*0.05, eyeX=HW*0.74;
+  const nosY=MOUTH.cy-MOUTH.ry-14, nosX=HW*0.27;
+
+  // ---- NECK ----
+  ctx.fillStyle=L.skinLo;
+  ctx.beginPath(); ctx.moveTo(cx-HW*0.5,cy+HH*0.6); ctx.lineTo(cx-HW*0.7,cy+HH*1.6);
+  ctx.lineTo(cx+HW*0.7,cy+HH*1.6); ctx.lineTo(cx+HW*0.5,cy+HH*0.6); ctx.closePath(); ctx.fill();
+
+  // ---- EARS (behind head) ----
+  drawHorseEar(cx-HW*0.5, cy-HH*0.8, -1, L);
+  drawHorseEar(cx+HW*0.5, cy-HH*0.8,  1, L);
+
+  // ---- HEAD coat ----
+  headPath(cx,cy,HW,HH);
+  const coat=ctx.createLinearGradient(cx-HW,0,cx+HW,0);
+  coat.addColorStop(0,L.skinLo); coat.addColorStop(0.5,L.skinHi); coat.addColorStop(1,L.skinLo);
+  ctx.save(); ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=26; ctx.shadowOffsetY=10;
+  ctx.fillStyle=coat; ctx.fill(); ctx.restore();
+
+  // ---- shading + markings (clipped to head) ----
+  ctx.save(); headPath(cx,cy,HW,HH); ctx.clip();
+  let vg=ctx.createLinearGradient(cx,cy-HH,cx,cy+HH);
+  vg.addColorStop(0,'rgba(0,0,0,.2)'); vg.addColorStop(0.5,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(255,255,255,.05)');
+  ctx.fillStyle=vg; ctx.fillRect(cx-HW*1.1,cy-HH,HW*2.2,HH*2.2);
+  let gl=ctx.createLinearGradient(cx-HW,0,cx-HW*0.3,0); gl.addColorStop(0,'rgba(15,8,12,.42)'); gl.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=gl; ctx.fillRect(cx-HW,cy-HH,HW*0.8,HH*2.2);
+  let gr=ctx.createLinearGradient(cx+HW,0,cx+HW*0.3,0); gr.addColorStop(0,'rgba(15,8,12,.42)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=gr; ctx.fillRect(cx+HW*0.2,cy-HH,HW*0.8,HH*2.2);
+  // long highlight down the nasal bridge
+  ctx.fillStyle='rgba(255,250,240,.13)'; ctx.beginPath(); ctx.ellipse(cx,cy+HH*0.2,HW*0.22,HH*0.5,0,0,6.28); ctx.fill();
+  // white BLAZE
+  if(L.blaze){ ctx.fillStyle='rgba(245,242,235,.92)'; ctx.beginPath();
+    ctx.moveTo(cx-HW*0.11,cy-HH*0.52);
+    ctx.bezierCurveTo(cx-HW*0.15,cy-HH*0.1, cx-nosX*0.8,nosY-40, cx-nosX*0.7,nosY);
+    ctx.lineTo(cx+nosX*0.7,nosY);
+    ctx.bezierCurveTo(cx+nosX*0.8,nosY-40, cx+HW*0.15,cy-HH*0.1, cx+HW*0.11,cy-HH*0.52);
+    ctx.quadraticCurveTo(cx,cy-HH*0.58,cx-HW*0.11,cy-HH*0.52); ctx.fill(); }
+  // sick tint
+  ctx.fillStyle=`rgba(${SK[0]},${SK[1]},${SK[2]},.16)`; ctx.fillRect(cx-HW,cy-HH,HW*2,HH*2.2);
+  // dirt / blotches
+  for(const b of L.blotchPts){ ctx.fillStyle=`rgba(90,62,40,${b.a*1.2})`;
+    ctx.beginPath(); ctx.ellipse(cx+b.dx,cy+b.dy,b.r,b.r*0.8,0,0,6.28); ctx.fill(); }
+  // sores
+  for(const s of L.sorePts){ ctx.fillStyle='rgba(150,60,60,.45)'; ctx.beginPath(); ctx.arc(cx+s.dx,cy+s.dy,3.5,0,6.28); ctx.fill(); }
+  ctx.restore();   // end clip
+
+  // ---- MANE + FORELOCK ----
+  drawMane(cx,cy,HW,HH,L);
+  drawForelock(cx, cy-HH*0.82, HW, L);
+
+  // ---- EYES (big, dark, side-set) ----
+  drawEye(cx-eyeX, eyeY, L, w, -1);
+  drawEye(cx+eyeX, eyeY, L, w, 1);
+
+  // ---- NOSTRILS ----
+  drawNostril(cx-nosX, nosY, -1, L, w);
+  drawNostril(cx+nosX, nosY,  1, L, w);
+
+  // ---- distress sweat (more beads, faster drip as the round wears on) ----
+  ctx.save(); const nBeads=Math.min(L.sweatPts.length, 2+Math.floor((G.distress||0)*4)), spd=1.5+(G.distress||0)*2.5;
+  for(let i=0;i<nBeads;i++){ const sp=L.sweatPts[i]; if(!sp)continue; const drip=(Math.sin(G.time*spd+sp.ph)*0.5+0.5);
+    const bx=cx+sp.dx*0.6, by=cy+sp.dy+drip*(14+(G.distress||0)*16);
+    ctx.fillStyle='rgba(190,230,255,.55)'; ctx.beginPath(); ctx.ellipse(bx,by,3.4,5,0,0,6.28); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(bx-1,by-1.4,1.1,0,6.28); ctx.fill(); }
+  ctx.restore();
+
+  // ---- MOUTH: lips + inflamed gums + tongue ----
+  const m=MOUTH, stretch=1+w*0.06;
+  const orx=(m.rx+14)*stretch, ory=(m.ry+20)*stretch;
+  ctx.fillStyle=L.lip; ctx.beginPath(); ctx.ellipse(m.cx,m.cy,orx,ory,0,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(m.cx,m.cy-ory*0.86,orx*0.5,10,0,0,Math.PI); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.13)'; ctx.beginPath(); ctx.ellipse(m.cx,m.cy+ory*0.82,orx*0.42,10,0,Math.PI,0); ctx.fill();
+  // muzzle whisker dots
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.arc(m.cx+i*16, m.cy-ory-6, 1.4,0,6.28); ctx.fill(); }
+  drawGums(m,stretch,w);
+  drawTongue(m.cx, m.cy+m.ry*0.5);
+  ctx.restore(); }
+
+// ---- horse parts ----
+function drawHorseEar(x,y,side,L){ ctx.save(); ctx.translate(x,y); ctx.rotate(side*0.32);
+  const E=L.earSize;
+  ctx.fillStyle=L.skinLo; ctx.beginPath();
+  ctx.moveTo(-E*0.52,E*0.5); ctx.quadraticCurveTo(-E*0.24,-E*1.5,0,-E*1.7);
+  ctx.quadraticCurveTo(E*0.24,-E*1.5,E*0.52,E*0.5); ctx.quadraticCurveTo(0,E*0.8,-E*0.52,E*0.5); ctx.fill();
+  ctx.fillStyle='rgba(35,18,22,.6)'; ctx.beginPath();
+  ctx.moveTo(-E*0.24,E*0.25); ctx.quadraticCurveTo(0,-E*1.1,0,-E*1.3);
+  ctx.quadraticCurveTo(0,-E*1.1,E*0.24,E*0.25); ctx.quadraticCurveTo(0,E*0.4,-E*0.24,E*0.25); ctx.fill();
+  ctx.fillStyle='rgba(235,225,210,.4)'; ctx.beginPath(); ctx.ellipse(0,-E*0.45,E*0.1,E*0.6,0,0,6.28); ctx.fill();
+  ctx.restore(); }
+
+function drawNostril(x,y,side,L,w){ ctx.save(); ctx.translate(x,y); ctx.scale(side,1);
+  const f=1+w*0.25;
+  ctx.fillStyle=L.skinLo; ctx.beginPath(); ctx.ellipse(0,0,19*f,24*f,0.18,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0,0,19*f,24*f,0.18,0,6.28); ctx.fill();
+  ctx.fillStyle='#160a08'; ctx.beginPath();
+  ctx.moveTo(-1,-15*f); ctx.bezierCurveTo(13*f,-13*f,13*f,9*f,-2,13*f);
+  ctx.bezierCurveTo(-10*f,8*f,-10*f,-3*f,-1,-15*f); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(0,0,19*f,24*f,0.18,Math.PI*1.05,Math.PI*1.85); ctx.stroke();
+  ctx.restore(); }
+
+function drawMane(cx,cy,HW,HH,L){ const c=L.hairColor; ctx.save();
+  const N=11;
+  for(let i=0;i<=N;i++){ const t=i/N;
+    const x=cx + HW*(0.16 + t*0.66), y=(cy-HH*0.92) + t*(HH*2.4);
+    ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x-HW*0.3,y+12,x-HW*0.2,y+44); ctx.quadraticCurveTo(x-HW*0.02,y+20,x+8,y+6); ctx.closePath(); ctx.fill();
+    if(i%2===0){ ctx.fillStyle='rgba(0,0,0,.22)'; ctx.beginPath(); ctx.moveTo(x,y);
+      ctx.quadraticCurveTo(x-HW*0.22,y+16,x-HW*0.13,y+38); ctx.quadraticCurveTo(x-HW*0.04,y+20,x+4,y+6); ctx.closePath(); ctx.fill(); } }
+  ctx.restore(); }
+
+function drawForelock(cx,topY,HW,L){ ctx.save(); ctx.fillStyle=L.hairColor;
+  for(let i=-1;i<=1;i++){ const x=cx+i*HW*0.1;
+    ctx.beginPath(); ctx.moveTo(x-11,topY); ctx.quadraticCurveTo(x-6,topY+64,x+i*7,topY+100);
+    ctx.quadraticCurveTo(x+11,topY+58,x+13,topY); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle='rgba(0,0,0,.22)'; ctx.beginPath(); ctx.moveTo(cx-6,topY);
+  ctx.quadraticCurveTo(cx-3,topY+54,cx,topY+84); ctx.quadraticCurveTo(cx+4,topY+48,cx+6,topY); ctx.closePath(); ctx.fill();
+  ctx.restore(); }
+
+
+function drawHair(cx,cy,HW,HH,L){ const topY=cy-HH*0.82; const c=L.hairColor;
+  ctx.fillStyle=c;
+  const s=L.hairStyle;
+  if(s==='bald'){ ctx.fillStyle='rgba(255,255,255,.12)'; ctx.beginPath();
+    ctx.ellipse(cx-30,cy-HH*0.66,60,30,-0.4,0,6.28); ctx.fill(); return; }
+  // natural crown cap covering the top of the skull, with a strand highlight
+  ctx.fillStyle=c; ctx.beginPath();
+  ctx.moveTo(cx-HW*0.84,topY+HH*0.18);
+  ctx.bezierCurveTo(cx-HW*0.7,cy-HH*1.04,cx+HW*0.7,cy-HH*1.04,cx+HW*0.84,topY+HH*0.18);
+  ctx.bezierCurveTo(cx+HW*0.55,topY-2,cx-HW*0.55,topY-2,cx-HW*0.84,topY+HH*0.18);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.1)'; ctx.beginPath();
+  ctx.ellipse(cx-HW*0.2,cy-HH*0.78,HW*0.4,HH*0.12,0.2,0,6.28); ctx.fill();
+  ctx.fillStyle=c;
+  if(s==='tuft'){ ctx.beginPath(); ctx.ellipse(cx,topY-10,HW*0.62,60,0,Math.PI,0); ctx.fill();
+    for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.ellipse(cx+i*55,topY-40,30,38,0,0,6.28); ctx.fill(); } return; }
+  if(s==='spiky'){ ctx.beginPath(); ctx.ellipse(cx,topY,HW*0.6,46,0,Math.PI,0); ctx.fill();
+    for(let i=-3;i<=3;i++){ ctx.beginPath(); ctx.moveTo(cx+i*46-22,topY-6);
+      ctx.lineTo(cx+i*46,topY-72-Math.abs(i)*-4); ctx.lineTo(cx+i*46+22,topY-6); ctx.closePath(); ctx.fill(); } return; }
+  if(s==='bowl'){ ctx.beginPath(); ctx.ellipse(cx,topY-6,HW*0.72,HH*0.36,0,Math.PI*1.05,Math.PI*-0.05); ctx.fill();
+    ctx.fillRect(cx-HW*0.72,topY-6,HW*1.44,20); return; }
+  if(s==='mohawk'){ ctx.fillStyle='rgba(0,0,0,.0)';
+    ctx.fillStyle=c; for(let i=-4;i<=4;i++){ const h=70-Math.abs(i)*6; ctx.beginPath();
+      ctx.moveTo(cx+i*20-10,topY+10); ctx.lineTo(cx+i*20,topY-h); ctx.lineTo(cx+i*20+10,topY+10); ctx.closePath(); ctx.fill(); } return; }
+  if(s==='side'){ ctx.beginPath(); ctx.moveTo(cx-HW*0.7,topY+40);
+    ctx.quadraticCurveTo(cx-HW*0.5,topY-70,cx+HW*0.2,topY-50);
+    ctx.quadraticCurveTo(cx+HW*0.7,topY-30,cx+HW*0.6,topY+30);
+    ctx.quadraticCurveTo(cx,topY-20,cx-HW*0.7,topY+40); ctx.closePath(); ctx.fill(); return; }
+  if(s==='puff'){ for(let i=0;i<9;i++){ const a=Math.PI+ (i/8)*Math.PI; ctx.beginPath();
+      ctx.arc(cx+Math.cos(a)*HW*0.62, topY-10+Math.sin(a)*40, 34,0,6.28); ctx.fill(); } return; }
+  if(s==='buns'){ ctx.beginPath(); ctx.ellipse(cx,topY,HW*0.55,40,0,Math.PI,0); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx-HW*0.7,topY-6,34,0,6.28); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx+HW*0.7,topY-6,34,0,6.28); ctx.fill(); return; }
+}
+// big dark HORSE eye, side-set
+function drawEye(ex,ey,L,w,side){
+  const open=clamp(1 - w*0.55 - G.pain*0.26, 0.28, 1);
+  const ew=L.eyeSize*1.5, eh=L.eyeSize*1.05*open;
+  ctx.save(); ctx.translate(ex,ey); ctx.rotate(side*0.28);
+  // bony orbital ridge
+  ctx.fillStyle='rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(0,0,ew*1.28,eh*1.34,0,0,6.28); ctx.fill();
+  // eyelid skin ring (coat coloured)
+  ctx.fillStyle=L.skinLo; ctx.beginPath(); ctx.ellipse(0,0,ew*1.14,eh*1.16,0,0,6.28); ctx.fill();
+  // dark glossy eyeball
+  ctx.fillStyle='#0e0a08'; ctx.beginPath(); ctx.ellipse(0,0,ew,eh,0,0,6.28); ctx.fill();
+  // warm brown iris sheen
+  const ig=ctx.createRadialGradient(-ew*0.25,-eh*0.3,1,0,0,ew);
+  ig.addColorStop(0,'#6a4524'); ig.addColorStop(0.55,'#341f10'); ig.addColorStop(1,'#080402');
+  ctx.fillStyle=ig; ctx.beginPath(); ctx.ellipse(0,0,ew*0.82,eh*0.82,0,0,6.28); ctx.fill();
+  // horizontal horse pupil
+  ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(0,0,ew*0.5,eh*0.26,0,0,6.28); ctx.fill();
+  // big catchlights
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(-ew*0.34,-eh*0.36,ew*0.18,eh*0.13,-0.3,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(ew*0.26,eh*0.22,ew*0.08,eh*0.06,0,0,6.28); ctx.fill();
+  // upper lid line + long lashes
+  ctx.strokeStyle='rgba(15,8,5,.85)'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.ellipse(0,0,ew,eh,0,Math.PI*1.05,Math.PI*1.95); ctx.stroke();
+  ctx.lineWidth=1.8; for(let i=-2;i<=2;i++){ const a=Math.PI*1.5+i*0.26;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a)*ew,Math.sin(a)*eh); ctx.lineTo(Math.cos(a)*ew*1.3,Math.sin(a)*eh*1.3-3); ctx.stroke(); }
+  ctx.restore();
+}
+function drawFacial(cx,cy,HW,L){ if(L.facial==='none')return; const c=L.facialColor;
+  if(L.facial==='stubble'){ ctx.fillStyle='rgba(40,30,20,.35)';
+    for(const p of L.stubblePts){ ctx.beginPath(); ctx.arc(cx+p.dx,cy+p.dy,1.1,0,6.28); ctx.fill(); } return; }
+  ctx.fillStyle=c;
+  if(L.facial==='mustache'){ ctx.beginPath(); ctx.moveTo(cx-60,cy+30);
+    ctx.quadraticCurveTo(cx,cy+18,cx+60,cy+30); ctx.quadraticCurveTo(cx+40,cy+46,cx,cy+38);
+    ctx.quadraticCurveTo(cx-40,cy+46,cx-60,cy+30); ctx.fill(); }
+  if(L.facial==='goatee'){ ctx.beginPath(); ctx.ellipse(cx,MOUTH.cy+MOUTH.ry+24,40,46,0,0,6.28); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx-55,cy+28); ctx.quadraticCurveTo(cx,cy+16,cx+55,cy+28);
+    ctx.quadraticCurveTo(cx,cy+40,cx-55,cy+28); ctx.fill(); }
+  if(L.facial==='beard'){ ctx.beginPath();
+    ctx.moveTo(cx-HW*0.78,cy+10); ctx.quadraticCurveTo(cx-HW*0.6,cy+260,cx,cy+275);
+    ctx.quadraticCurveTo(cx+HW*0.6,cy+260,cx+HW*0.78,cy+10);
+    ctx.quadraticCurveTo(cx,cy+120,cx-HW*0.78,cy+10); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx-60,cy+30); ctx.quadraticCurveTo(cx,cy+18,cx+60,cy+30);
+    ctx.quadraticCurveTo(cx,cy+40,cx-60,cy+30); ctx.fill(); }
+}
+
+/* ---------- inflamed gums ---------- */
+function drawGums(m,stretch,w){
+  const throb=1+Math.sin(G.time*3)*0.02 + G.gross*0.04;   // angry pulsing
+  const rx=m.rx*stretch, ry=m.ry*stretch;
+  // base gum bed — bright inflamed red
+  const gg=ctx.createRadialGradient(m.cx,m.cy-10,30,m.cx,m.cy,rx);
+  gg.addColorStop(0,'#e8455c'); gg.addColorStop(0.55,'#d22842'); gg.addColorStop(1,'#9c1830');
+  ctx.fillStyle=gg; ctx.beginPath(); ctx.ellipse(m.cx,m.cy,rx*throb,ry*throb,0,0,6.28); ctx.fill();
+  // angry blotches of irritation
+  ctx.save(); ctx.beginPath(); ctx.ellipse(m.cx,m.cy,rx,ry,0,0,6.28); ctx.clip();
+  ctx.fillStyle='rgba(255,90,110,.5)';
+  for(let i=0;i<7;i++){ const a=i*0.9+G.time*0.1, dr=rx*0.6;
+    ctx.beginPath(); ctx.ellipse(m.cx+Math.cos(a)*dr, m.cy+Math.sin(a)*ry*0.7, 40,26,a,0,6.28); ctx.fill(); }
+  // dark throat
+  ctx.fillStyle='#3a0f1a'; ctx.beginPath(); ctx.ellipse(m.cx,m.cy-6,rx*0.58,ry*0.64,0,0,6.28); ctx.fill();
+  ctx.restore();
+  // swollen, puffy gum mounds around each standing tooth's root (more red on rotten teeth)
+  for(const t of G.teeth){ if(t.pulled) continue;
+    const gx=t.baseX, gy=t.baseY + (t.upper? -t.h*0.42 : t.h*0.42);  // gumline at root side
+    const swell=(t.decayed?1.5:1)*(1+w*0.1);
+    const r=ctx.createRadialGradient(gx-3,gy-3,1,gx,gy,t.w*0.7*swell);
+    if(t.decayed){ r.addColorStop(0,'#ff7a6a'); r.addColorStop(0.6,'#d83048'); r.addColorStop(1,'rgba(150,20,40,0)'); }
+    else { r.addColorStop(0,'#f06478'); r.addColorStop(0.6,'#c83048'); r.addColorStop(1,'rgba(160,30,55,0)'); }
+    ctx.fillStyle=r; ctx.beginPath();
+    ctx.ellipse(gx,gy,t.w*0.62*swell,t.h*0.34*swell,0,0,6.28); ctx.fill();
+    // glossy puffy highlight
+    ctx.fillStyle='rgba(255,210,215,.4)'; ctx.beginPath();
+    ctx.ellipse(gx-t.w*0.12,gy-t.h*0.1,t.w*0.18,t.h*0.08,0,0,6.28); ctx.fill();
+    // bleeding at gumline of rotten teeth
+    if(t.decayed && Math.sin(t.cav*7+G.time*0.5)>0.3){ ctx.fillStyle='rgba(150,8,18,.7)';
+      ctx.beginPath(); ctx.ellipse(gx+t.w*0.1,gy+t.h*0.05,3,5,0,0,6.28); ctx.fill(); }
+  }
+}
+
+function drawTongue(cx,cy){ const tw=G.tongueWince; const twX=Math.sin(G.time*40)*tw*7, twY=Math.sin(G.time*33)*tw*5-tw*22, curl=tw*0.5;
+  ctx.save(); ctx.translate(cx+twX,cy+twY);
+  const g=ctx.createRadialGradient(0,-20,10,0,0,200); g.addColorStop(0,'#ff97ab'); g.addColorStop(1,'#c0455a'); ctx.fillStyle=g;
+  ctx.beginPath(); ctx.moveTo(-150,-10); ctx.quadraticCurveTo(-150,120-curl*60,0,130-curl*70);
+  ctx.quadraticCurveTo(150,120-curl*60,150,-10); ctx.quadraticCurveTo(0,-70,-150,-10); ctx.fill();
+  ctx.strokeStyle='rgba(150,30,50,.5)'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(0,-50); ctx.lineTo(0,110-curl*60); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-40,10,40,22,-0.3,0,6.28); ctx.fill();
+  if(tw>0.4){ ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=2;
+    for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(i*40-6,-40); ctx.lineTo(i*40+6,-50); ctx.stroke(); } }
+  ctx.restore(); }
+
+/* ----- tooth (anatomical shapes + decay) ----- */
+function drawTooth(t){ ctx.save(); ctx.translate(t.x,t.y);
+  const wob=Math.sin(t.wob)*(t.loosen*4); ctx.rotate(t.rot+wob*0.02+t.loosen*0.18);
+  if(t.upper) ctx.scale(1,-1);                 // crown points toward the gap
+  if(t.pulled&&!t.rock){ ctx.restore(); drawSocket(t); return; }
+  if(t.rock){ ctx.restore(); drawSocket(t,true); return; }
+  // crown gradient
+  const loos=t.loosen;
+  if(loos>0.05){ ctx.shadowColor=`rgba(255,${80-loos*80},90,${loos})`; ctx.shadowBlur=18*loos; }
+  const grad=ctx.createLinearGradient(0,-t.h/2,0,t.h/2);
+  if(t.decayed){ grad.addColorStop(0,'#c9b07a'); grad.addColorStop(0.5,'#9d7a3e'); grad.addColorStop(1,'#5e421f'); }
+  else { grad.addColorStop(0,'#ffffff'); grad.addColorStop(0.45,'#f4efdc'); grad.addColorStop(1,'#d8cfb0'); }
+  ctx.fillStyle=grad; toothPath(t.shape,t.w,t.h); ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle=t.decayed?'#4a3416':'#c8bd9a'; ctx.stroke();
+  ctx.shadowBlur=0;
+  drawToothDetail(t);
+  if(t.decayed){ drawDecay(t); }
+  if(loos>0.3){ ctx.strokeStyle=`rgba(120,60,20,${loos})`; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-3,-t.h*0.3); ctx.lineTo(4,t.h*0.2); ctx.stroke(); }
+  // ---- IMPACTED: buried under a gum flap + surgical cut guide ----
+  if(t.impacted){
+    ctx.fillStyle='rgba(190,55,70,.85)';      // gum tissue grown over the crown
+    ctx.beginPath(); ctx.ellipse(0,-t.h*0.18,t.w*0.6,t.h*0.3,0,0,6.28); ctx.fill();
+    ctx.fillStyle='rgba(150,30,45,.5)'; ctx.beginPath(); ctx.ellipse(0,-t.h*0.1,t.w*0.5,t.h*0.22,0,0,6.28); ctx.fill();
+    // dashed cyan incision guide
+    ctx.strokeStyle='rgba(110,208,255,.9)'; ctx.lineWidth=2; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.ellipse(0,0,t.w*0.56,t.h*0.42,0,0,6.28); ctx.stroke(); ctx.setLineDash([]);
+    // incision opens up as you cut
+    if(t.cut>0){ ctx.strokeStyle='rgba(150,12,20,.9)'; ctx.lineWidth=2+t.cut*3;
+      ctx.beginPath(); ctx.moveTo(-t.w*0.5*t.cut,-t.h*0.22); ctx.lineTo(t.w*0.5*t.cut,t.h*0.22); ctx.stroke(); }
+  } else if(t.cut>0){ // cutting a non-impacted tooth
+    ctx.strokeStyle='rgba(150,12,20,.9)'; ctx.lineWidth=2+t.cut*3;
+    ctx.beginPath(); ctx.moveTo(-t.w*0.4*t.cut,-t.h*0.2); ctx.lineTo(t.w*0.4*t.cut,t.h*0.2); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawToothDetail(t){ // enamel striations, gumline shadow, biting edge, cusps, gloss
+  ctx.save(); toothPath(t.shape,t.w,t.h); ctx.clip();
+  const hw=t.w/2, hh=t.h/2;
+  // shadow where the tooth meets the gum (root side = top, -y)
+  let gg=ctx.createLinearGradient(0,-hh,0,-hh*0.15);
+  gg.addColorStop(0,'rgba(120,75,40,.4)'); gg.addColorStop(1,'rgba(120,75,40,0)');
+  ctx.fillStyle=gg; ctx.fillRect(-hw,-hh,t.w,hh*0.85);
+  // translucent biting/incisal edge (crown = bottom, +y)
+  if(!t.decayed){ let bg=ctx.createLinearGradient(0,hh*0.35,0,hh);
+    bg.addColorStop(0,'rgba(205,222,235,0)'); bg.addColorStop(1,'rgba(200,224,240,.55)');
+    ctx.fillStyle=bg; ctx.fillRect(-hw,hh*0.35,t.w,hh*0.65); }
+  // vertical enamel striations
+  ctx.strokeStyle=t.decayed?'rgba(70,45,20,.3)':'rgba(170,158,128,.45)'; ctx.lineWidth=1;
+  for(let i=-2;i<=2;i++){ const xx=i*hw*0.34; ctx.beginPath();
+    ctx.moveTo(xx,-hh*0.45); ctx.lineTo(xx+i*1.2,hh*0.65); ctx.stroke(); }
+  // occlusal anatomy by tooth type
+  if(t.shape==='molar'){
+    ctx.strokeStyle='rgba(90,60,28,.5)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-hw*0.5,hh*0.5); ctx.lineTo(hw*0.5,hh*0.5);
+    ctx.moveTo(0,hh*0.25); ctx.lineTo(0,hh*0.78); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.2)';
+    for(const cxp of [-hw*0.42,hw*0.42]){ ctx.beginPath(); ctx.ellipse(cxp,hh*0.45,hw*0.24,hh*0.17,0,0,6.28); ctx.fill(); }
+  } else if(t.shape==='premolar'){
+    ctx.strokeStyle='rgba(90,60,28,.45)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(0,hh*0.28); ctx.lineTo(0,hh*0.72); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.18)';
+    for(const cxp of [-hw*0.32,hw*0.32]){ ctx.beginPath(); ctx.ellipse(cxp,hh*0.5,hw*0.22,hh*0.15,0,0,6.28); ctx.fill(); }
+  } else if(t.shape==='incisor'){
+    // mamelons / subtle ridges on the incisal edge
+    ctx.strokeStyle='rgba(150,140,110,.4)'; ctx.lineWidth=1;
+    for(const xx of [-hw*0.3,0,hw*0.3]){ ctx.beginPath(); ctx.moveTo(xx,hh*0.45); ctx.lineTo(xx,hh*0.85); ctx.stroke(); }
+  }
+  // strong specular gloss down one side
+  ctx.fillStyle='rgba(255,255,255,.55)'; ctx.beginPath();
+  ctx.ellipse(-hw*0.42,-hh*0.05,hw*0.13,hh*0.52,0.08,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.3)'; ctx.beginPath();
+  ctx.ellipse(hw*0.3,-hh*0.1,hw*0.07,hh*0.3,-0.1,0,6.28); ctx.fill();
+  ctx.restore();
+}
+function drawDecay(t){ // brown rot, black cavities, green grime
+  const seed=t.cav;
+  ctx.fillStyle='rgba(20,12,4,.85)';
+  for(let i=0;i<3;i++){ const a=seed+i*2.1, rx=t.w*0.22, ry=t.h*0.18;
+    const px=Math.cos(a)*t.w*0.18, py=Math.sin(a*1.3)*t.h*0.12;
+    ctx.beginPath(); ctx.ellipse(px,py,rx*(0.5+((i*7)%5)/10),ry*(0.5+((i*5)%5)/10),a,0,6.28); ctx.fill(); }
+  // gangrene green tinge
+  ctx.fillStyle='rgba(90,110,30,.35)'; ctx.beginPath(); ctx.ellipse(t.w*0.1,t.h*0.15,t.w*0.3,t.h*0.18,0,0,6.28); ctx.fill();
+  // crack
+  ctx.strokeStyle='rgba(10,5,2,.7)'; ctx.lineWidth=2; ctx.beginPath();
+  ctx.moveTo(-t.w*0.2,-t.h*0.35); ctx.lineTo(0,0); ctx.lineTo(t.w*0.12,t.h*0.3); ctx.stroke();
+  // rotten outline glow
+  ctx.strokeStyle='rgba(120,200,40,.25)'; ctx.lineWidth=4; toothPath(t.shape,t.w,t.h); ctx.stroke();
+}
+function toothPath(shape,w,h){ const hw=w/2,hh=h/2; ctx.beginPath();
+  // root at top (-y), crown/biting edge at bottom (+y)
+  if(shape==='incisor'){
+    ctx.moveTo(-hw*0.5,-hh); ctx.quadraticCurveTo(-hw*0.7,-hh*0.2,-hw,hh*0.5);
+    ctx.lineTo(-hw,hh*0.85); ctx.quadraticCurveTo(0,hh,hw,hh*0.85); ctx.lineTo(hw,hh*0.5);
+    ctx.quadraticCurveTo(hw*0.7,-hh*0.2,hw*0.5,-hh); ctx.quadraticCurveTo(0,-hh*0.7,-hw*0.5,-hh);
+  } else if(shape==='canine'){
+    ctx.moveTo(-hw*0.4,-hh); ctx.quadraticCurveTo(-hw,-hh*0.1,-hw*0.7,hh*0.5);
+    ctx.quadraticCurveTo(-hw*0.4,hh*0.9,0,hh); ctx.quadraticCurveTo(hw*0.4,hh*0.9,hw*0.7,hh*0.5);
+    ctx.quadraticCurveTo(hw,-hh*0.1,hw*0.4,-hh); ctx.quadraticCurveTo(0,-hh*0.7,-hw*0.4,-hh);
+  } else if(shape==='premolar'){
+    ctx.moveTo(-hw*0.55,-hh); ctx.quadraticCurveTo(-hw,-hh*0.1,-hw,hh*0.4);
+    ctx.quadraticCurveTo(-hw,hh*0.8,-hw*0.4,hh*0.7); ctx.quadraticCurveTo(0,hh*1.0,hw*0.4,hh*0.7);
+    ctx.quadraticCurveTo(hw,hh*0.8,hw,hh*0.4); ctx.quadraticCurveTo(hw,-hh*0.1,hw*0.55,-hh);
+    ctx.quadraticCurveTo(0,-hh*0.7,-hw*0.55,-hh);
+  } else { // molar — wide with cusps
+    ctx.moveTo(-hw*0.7,-hh*0.9); ctx.quadraticCurveTo(-hw,-hh*0.2,-hw,hh*0.35);
+    ctx.quadraticCurveTo(-hw,hh*0.75,-hw*0.6,hh*0.6); ctx.quadraticCurveTo(-hw*0.3,hh*0.95,0,hh*0.7);
+    ctx.quadraticCurveTo(hw*0.3,hh*0.95,hw*0.6,hh*0.6); ctx.quadraticCurveTo(hw,hh*0.75,hw,hh*0.35);
+    ctx.quadraticCurveTo(hw,-hh*0.2,hw*0.7,-hh*0.9); ctx.quadraticCurveTo(0,-hh*0.6,-hw*0.7,-hh*0.9);
+  }
+  ctx.closePath(); }
+function drawSocket(t,filled){ ctx.save(); ctx.translate(t.baseX,t.baseY);
+  // bloody hole in the gum
+  ctx.fillStyle='#5a0f1a'; ctx.beginPath(); ctx.ellipse(0,0,t.w*0.5,t.h*0.34,0,0,6.28); ctx.fill();
+  ctx.fillStyle='#8a1020'; ctx.beginPath(); ctx.ellipse(0,-2,t.w*0.34,t.h*0.22,0,0,6.28); ctx.fill();
+  ctx.fillStyle='#c0202a'; ctx.beginPath(); ctx.ellipse(0,2,t.w*0.18,t.h*0.12,0,0,6.28); ctx.fill();
+  if(filled){ drawGruesomeRock(ctx,0,0,SIZES[t.rockSize].r,t.cav*40);
+    // blood pooling around the jammed rock
+    ctx.fillStyle='rgba(150,10,20,.5)'; ctx.beginPath(); ctx.ellipse(0,SIZES[t.rockSize].r*0.6,SIZES[t.rockSize].r*0.9,6,0,0,6.28); ctx.fill();
+  } else {
+    // size hint ring colored by required bucket
+    const colors=['#6ad0ff','#ffce3a','#ff7a3a'];
+    ctx.strokeStyle=colors[t.size]; ctx.lineWidth=3; ctx.setLineDash([5,4]); ctx.globalAlpha=0.9;
+    ctx.beginPath(); ctx.arc(0,0,SIZES[t.size].r+3,0,6.28); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+    ctx.fillStyle=colors[t.size]; ctx.font='bold 11px Trebuchet MS'; ctx.textAlign='center';
+    ctx.fillText(SIZES[t.size].name, 0, -t.h*0.35);
+  }
+  ctx.restore(); }
+
+/* ----- gruesome rock ----- */
+function drawGruesomeRock(c,x,y,r,seed){ c.save(); c.translate(x,y);
+  const grd=c.createRadialGradient(-r*0.3,-r*0.3,2,0,0,r*1.1);
+  grd.addColorStop(0,'#8c7c6a'); grd.addColorStop(0.5,'#5d5044'); grd.addColorStop(1,'#2a221b');
+  c.fillStyle=grd; c.beginPath();
+  const n=11; for(let i=0;i<n;i++){ const a=(i/n)*6.28; const jag=0.62+(((i*37+seed)%13)/13)*0.5;
+    const rr=r*jag; const px=Math.cos(a)*rr, py=Math.sin(a)*rr*1.04; i?c.lineTo(px,py):c.moveTo(px,py); }
+  c.closePath(); c.fill();
+  c.strokeStyle='#1a130d'; c.lineWidth=2; c.stroke();
+  // dark crevices
+  c.strokeStyle='rgba(10,6,3,.8)'; c.lineWidth=2;
+  for(let i=0;i<3;i++){ const a=seed*0.3+i*2.0; c.beginPath();
+    c.moveTo(Math.cos(a)*r*0.1,Math.sin(a)*r*0.1);
+    c.lineTo(Math.cos(a)*r*0.85,Math.sin(a)*r*0.85); c.stroke(); }
+  // pitted holes
+  c.fillStyle='rgba(0,0,0,.55)';
+  for(let i=0;i<4;i++){ const a=seed+i*1.7, d=r*(0.3+((i*5)%4)/8);
+    c.beginPath(); c.arc(Math.cos(a)*d,Math.sin(a)*d, r*0.08+((i*3)%3)*1.2, 0,6.28); c.fill(); }
+  // BLOOD smears + drips (gruesome)
+  c.fillStyle='rgba(120,10,18,.7)';
+  c.beginPath(); c.ellipse(-r*0.2,r*0.25,r*0.5,r*0.28,0.3,0,6.28); c.fill();
+  c.beginPath(); c.ellipse(r*0.3,-r*0.1,r*0.3,r*0.18,-0.4,0,6.28); c.fill();
+  c.fillStyle='rgba(150,15,22,.85)';
+  c.beginPath(); c.arc(r*0.1,r*0.55,r*0.14,0,6.28); c.fill();        // drip bead
+  c.fillRect(r*0.04,r*0.4,r*0.12,r*0.3);                             // drip streak
+  // wet highlight
+  c.fillStyle='rgba(255,230,230,.4)'; c.beginPath(); c.ellipse(-r*0.3,-r*0.3,r*0.16,r*0.1,-0.5,0,6.28); c.fill();
+  c.restore(); }
+
+function drawTowerSlots(){ for(const s of G.towerSlots){ if(!s.tower){ if(G.towerArmed){
+    const near=Math.hypot(pointer.x-s.x,pointer.y-s.y)<34;
+    ctx.fillStyle=near?'rgba(255,206,58,.35)':'rgba(185,122,255,.18)';
+    ctx.strokeStyle=near?'#ffce3a':'#b97aff'; ctx.lineWidth=3; ctx.setLineDash([6,5]);
+    ctx.beginPath(); ctx.arc(s.x,s.y,26,0,6.28); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); } continue; }
+  drawTower(s.x,s.y,s.tower.angle); } }
+function drawTower(x,y,ang){ ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle='#2a2030'; ctx.beginPath(); ctx.arc(0,0,20,0,6.28); ctx.fill();
+  ctx.fillStyle='#473058'; ctx.beginPath(); ctx.arc(0,0,15,0,6.28); ctx.fill();
+  ctx.fillStyle='#b97aff'; ctx.beginPath(); ctx.arc(0,0,6,0,6.28); ctx.fill();
+  ctx.rotate(ang); ctx.fillStyle='#7a3ae0'; ctx.fillRect(0,-5,26,10); ctx.fillStyle='#d9b6ff'; ctx.fillRect(22,-3,8,6);
+  ctx.strokeStyle=`rgba(216,182,255,${0.4+Math.sin(G.time*20)*0.3})`; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,11,0,6.28); ctx.stroke();
+  ctx.restore(); }
+function drawBeams(){ for(const b of G.beams){ ctx.save(); ctx.globalAlpha=clamp(b.life,0,1);
+  ctx.strokeStyle='#e6c8ff'; ctx.lineWidth=4; ctx.shadowColor='#b97aff'; ctx.shadowBlur=12;
+  ctx.beginPath(); ctx.moveTo(b.x1,b.y1); const seg=4;
+  for(let i=1;i<seg;i++){ const tt=i/seg; ctx.lineTo(b.x1+(b.x2-b.x1)*tt+rand(-8,8), b.y1+(b.y2-b.y1)*tt+rand(-8,8)); }
+  ctx.lineTo(b.x2,b.y2); ctx.stroke(); ctx.restore(); } }
+function drawFly(f){ ctx.save(); ctx.translate(f.x,f.y);
+  if(f.dead){ ctx.globalAlpha=clamp(f.fade,0,1); ctx.font='18px serif'; ctx.textAlign='center'; ctx.fillText('💥',0,6); ctx.restore(); return; }
+  const wf=Math.sin(f.buzz*0.8)*0.5+0.5; ctx.fillStyle='rgba(210,225,255,.45)';
+  ctx.beginPath(); ctx.ellipse(-5,-6,8,3+wf*3,-0.5,0,6.28); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5,-6,8,3+wf*3,0.5,0,6.28); ctx.fill();
+  ctx.fillStyle='#20221c'; ctx.beginPath(); ctx.ellipse(0,0,6,9,0,0,6.28); ctx.fill();
+  ctx.fillStyle='#3a3d30'; ctx.beginPath(); ctx.arc(0,-7,4,0,6.28); ctx.fill();
+  ctx.fillStyle='#c0202a'; ctx.beginPath(); ctx.arc(-2,-8,1.6,0,6.28); ctx.arc(2,-8,1.6,0,6.28); ctx.fill();
+  ctx.restore(); }
+function drawParticle(p){ ctx.save(); ctx.globalAlpha=clamp(p.life,0,1); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+  if(p.type==='blood'){ ctx.fillStyle='#c01028'; ctx.beginPath(); ctx.arc(0,0,p.size*p.life,0,6.28); ctx.fill(); }
+  else if(p.type==='tooth'){ ctx.fillStyle='#f4efdc'; toothPath('incisor',p.size,p.size*1.3); ctx.fill();
+    ctx.strokeStyle='#c8bd9a'; ctx.lineWidth=1.5; ctx.stroke(); }
+  else if(p.type==='dust'){ ctx.fillStyle='#9a9082'; ctx.beginPath(); ctx.arc(0,0,p.size*p.life,0,6.28); ctx.fill(); }
+  else if(p.type==='coin'){ ctx.fillStyle='#ffce3a'; ctx.beginPath();
+    ctx.ellipse(0,0,p.size*0.5,p.size*0.5*Math.abs(Math.cos(p.rot)),0,0,6.28); ctx.fill();
+    ctx.strokeStyle='#9a7400'; ctx.lineWidth=1.5; ctx.stroke(); }
+  else if(p.type==='splat'){ ctx.fillStyle=p.color||'#3a4a1a'; ctx.beginPath(); ctx.arc(0,0,p.size*p.life,0,6.28); ctx.fill(); }
+  ctx.restore(); }
+
+/* ---------- cursor: grimy glove + vice grips (or scalpel) ---------- */
+function drawCursor(x,y){ ctx.save(); ctx.translate(x,y); ctx.scale(1.75,1.75);
+  if(G.tool==='suction'){ drawSuction(pressing && inMouth(pointer.x,pointer.y)); ctx.restore(); return; }
+  if(!G.drag) drawGruesomeRock(ctx,30,30,SIZES[G.selRock].r,7);   // held rock preview (jam any time)
+  if(G.tool==='scalpel'){ drawScalpel(G.drag&&G.drag.mode==='cut'); ctx.restore(); return; }
+  const closing=G.drag? 0.5+((G.drag.tooth.loosen||0)*0.5) : (pressing?0.4:0);
+  ctx.save(); ctx.translate(0,-6); ctx.rotate(-0.5);
+  const open=(1-closing)*0.5+0.06; ctx.strokeStyle='#7c8893'; ctx.lineWidth=9; ctx.lineCap='round';
+  ctx.save(); ctx.rotate(-open); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(34,0); ctx.stroke();
+  ctx.strokeStyle='#aeb8c0'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(8,-2); ctx.lineTo(30,-2); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle='#6a7681'; ctx.lineWidth=9; ctx.save(); ctx.rotate(open); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(34,0); ctx.stroke(); ctx.restore();
+  ctx.fillStyle='#586470'; ctx.beginPath(); ctx.arc(0,0,7,0,6.28); ctx.fill();
+  ctx.fillStyle='#3a444e'; ctx.beginPath(); ctx.arc(0,0,3,0,6.28); ctx.fill();
+  ctx.strokeStyle='#5a6670'; ctx.lineWidth=10; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-26,16); ctx.stroke();
+  ctx.strokeStyle='#46525c'; ctx.lineWidth=10; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-22,22); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.translate(6,14); ctx.rotate(0.35);
+  ctx.fillStyle='#7fc6e8'; ctx.beginPath(); ctx.roundRect(2,28,40,26,8); ctx.fill();
+  ctx.fillStyle='#6ab0d2'; ctx.beginPath(); ctx.roundRect(2,46,40,8,4); ctx.fill();
+  const gl=ctx.createLinearGradient(0,-10,0,40); gl.addColorStop(0,'#bfe6f5'); gl.addColorStop(1,'#8fc6df');
+  ctx.fillStyle=gl; ctx.beginPath(); ctx.roundRect(-6,2,46,40,16); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-6,16,11,14,-0.5,0,6.28); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(2,-18,13,28,6); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(18,-16,13,26,6); ctx.fill();
+  ctx.fillStyle='rgba(90,70,40,.35)'; ctx.beginPath(); ctx.ellipse(14,24,9,6,0.3,0,6.28); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(26,12,5,4,0,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(150,20,30,.5)'; ctx.beginPath(); ctx.ellipse(6,6,6,4,-0.4,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(120,15,25,.4)'; ctx.beginPath(); ctx.arc(20,-4,2.5,0,6.28); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(4,8,4,12,-0.3,0,6.28); ctx.fill();
+  ctx.restore(); ctx.restore(); }
+
+// surgical scalpel cursor — blade tip sits on the aim point (0,0)
+function drawScalpel(cutting){
+  ctx.save(); ctx.rotate(0.15);
+  // gloved fingertips holding it
+  ctx.fillStyle='#bfe6f5'; ctx.beginPath(); ctx.roundRect(34,8,26,16,7); ctx.fill();
+  // handle
+  ctx.fillStyle='#3a424a'; ctx.beginPath(); ctx.roundRect(22,4,40,10,4); ctx.fill();
+  ctx.fillStyle='#202830'; for(let i=0;i<5;i++) ctx.fillRect(28+i*6,5,2,8);   // grip ridges
+  ctx.fillStyle='#586068'; ctx.beginPath(); ctx.roundRect(16,3,10,12,3); ctx.fill();   // collar
+  // steel blade (tip at origin)
+  const bg=ctx.createLinearGradient(0,-4,18,10); bg.addColorStop(0,'#ffffff'); bg.addColorStop(0.5,'#d7dee3'); bg.addColorStop(1,'#9aa6ad');
+  ctx.fillStyle=bg; ctx.beginPath();
+  ctx.moveTo(0,0); ctx.lineTo(8,-5); ctx.lineTo(18,2); ctx.lineTo(16,8); ctx.lineTo(2,6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#8a969d'; ctx.lineWidth=0.8; ctx.stroke();
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(8,-5); ctx.stroke();  // sharp edge glint
+  // blood on the blade when cutting
+  if(cutting){ ctx.fillStyle='rgba(150,12,20,.85)'; ctx.beginPath(); ctx.arc(2,2,3,0,6.28); ctx.fill();
+    ctx.fillRect(1,2,3,7); }
+  ctx.restore();
+}
+// suction aspirator — nozzle tip at the aim point, sucking when active
+function drawSuction(sucking){ ctx.save(); ctx.rotate(0.2);
+  // clear tube up to a gloved hand
+  ctx.strokeStyle='rgba(180,210,225,.5)'; ctx.lineWidth=11; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(6,2); ctx.lineTo(60,30); ctx.stroke();
+  // blood travelling up the tube when sucking
+  if(sucking){ ctx.strokeStyle='rgba(150,10,18,.85)'; ctx.lineWidth=5;
+    const o=(G.time*120)%18; ctx.setLineDash([8,10]); ctx.lineDashOffset=-o;
+    ctx.beginPath(); ctx.moveTo(6,2); ctx.lineTo(60,30); ctx.stroke(); ctx.setLineDash([]); }
+  // metal nozzle tip
+  ctx.fillStyle='#9aa6ad'; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(14,-6); ctx.lineTo(18,2); ctx.lineTo(8,8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#cdd6dc'; ctx.beginPath(); ctx.arc(2,1,3,0,6.28); ctx.fill();
+  // glove
+  ctx.fillStyle='#bfe6f5'; ctx.beginPath(); ctx.roundRect(54,22,28,18,8); ctx.fill();
+  // suck pulse ring
+  if(sucking){ const pr=4+((G.time*40)%14); ctx.strokeStyle=`rgba(200,40,60,${1-(pr-4)/14})`; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(2,1,pr,0,6.28); ctx.stroke(); }
+  ctx.restore();
+}
+
+// targeting reticle on the aim point; colour tells you what's under it
+function drawCrosshair(x,y){
+  let col='rgba(255,255,255,.85)', lock=false, label='';
+  if(G.tool==='suction'){
+    if(inMouth(pointer.x,pointer.y) && G.blood>0.02){ col='#ff5a7a'; lock=true; label='SUCK'; }
+  } else {
+    const sk=socketAt(pointer.x,pointer.y);
+    if(sk){ col='#ffce3a'; lock=true; label='JAM'; }
+    else { const t=toothAt(pointer.x,pointer.y);
+      if(t){ lock=true;
+        if(G.tool==='scalpel'){ if(t.decayed){ col='#5bff7a'; label='CUT'; } else { col='#ff4040'; label='HEALTHY'; } }
+        else if(t.impacted){ col='#6ad0ff'; label='NEEDS 🔪'; }
+        else if(t.decayed){ col='#5bff7a'; label='PULL'; }
+        else { col='#ff4040'; label='HEALTHY'; } } } }
+  ctx.save(); ctx.translate(x,y);
+  ctx.lineCap='round'; ctx.strokeStyle=col; ctx.globalAlpha=0.95;
+  const R=26, gap=8;
+  ctx.lineWidth=2.4; ctx.beginPath();
+  ctx.moveTo(-R,0); ctx.lineTo(-gap,0); ctx.moveTo(gap,0); ctx.lineTo(R,0);
+  ctx.moveTo(0,-R); ctx.lineTo(0,-gap); ctx.moveTo(0,gap); ctx.lineTo(0,R); ctx.stroke();
+  ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(0,0,R*0.6,0,6.28); ctx.stroke();
+  ctx.fillStyle=col; ctx.beginPath(); ctx.arc(0,0,2,0,6.28); ctx.fill();
+  if(lock){ ctx.lineWidth=3; for(let i=0;i<4;i++){ const a=i*Math.PI/2+Math.PI/4;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a)*R*0.78,Math.sin(a)*R*0.78); ctx.lineTo(Math.cos(a)*R,Math.sin(a)*R); ctx.stroke(); }
+    ctx.globalAlpha=0.9; ctx.fillStyle=col; ctx.font='bold 11px Trebuchet MS'; ctx.textAlign='center';
+    ctx.fillText(label, 0, -R-6); }
+  ctx.restore();
+}
+
+/* ---------- loop ---------- */
+let _last=performance.now();
+function loop(now){ let dt=(now-_last)/1000; _last=now; dt=Math.min(dt,0.05); update(dt); draw(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+window.__RB=G;
+})();
+</script>
+</body>
+</html>
